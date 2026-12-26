@@ -1,0 +1,4019 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>MedTrack — Medicine Tracker, Inventory & Timing Trends</title>
+  <style>
+    /* ============================================================
+       DESIGN TOKENS & RESET
+       ============================================================ */
+    :root {
+      --bg: #F6F8FB;
+      --surface: #FFFFFF;
+      --surface-subtle: #F8FAFC;
+      --border: #E4E9F1;
+      --border-strong: #CBD5E1;
+      --text: #0F172A;
+      --text-secondary: #475569;
+      --text-muted: #64748B;
+
+      --accent: #0D9488;
+      --accent-dark: #0F766E;
+      --accent-soft: #F0FDFA;
+      --accent-border: #99F6E4;
+
+      --emerald: #059669;
+      --emerald-bg: #ECFDF5;
+      --emerald-border: #A7F3D0;
+
+      --amber: #D97706;
+      --amber-bg: #FFFBEB;
+      --amber-border: #FDE68A;
+
+      --rose: #E11D48;
+      --rose-bg: #FFF1F2;
+      --rose-border: #FECDD3;
+
+      --blue: #0284C7;
+      --blue-bg: #F0F9FF;
+
+      --radius-sm: 8px;
+      --radius-md: 12px;
+      --radius-lg: 16px;
+      --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.04);
+      --shadow-md: 0 4px 12px rgba(15, 23, 42, 0.06);
+      --shadow-lg: 0 12px 32px rgba(15, 23, 42, 0.12);
+
+      --sidebar-w: 244px;
+      --bottom-nav-h: 64px;
+      --transition: 160ms ease;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      height: 100%;
+      background-color: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      font-size: 14px;
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .tabular {
+      font-variant-numeric: tabular-nums;
+    }
+
+    button, input, select, textarea {
+      font-family: inherit;
+      font-size: inherit;
+      color: inherit;
+    }
+
+    button {
+      cursor: pointer;
+      background: none;
+      border: none;
+    }
+
+    button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+
+    /* ============================================================
+       LAYOUT SHELL
+       ============================================================ */
+    .app-shell {
+      display: flex;
+      min-height: 100vh;
+    }
+
+    /* Sidebar (Desktop > 860px) */
+    .sidebar {
+      width: var(--sidebar-w);
+      background: var(--surface);
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      position: fixed;
+      top: 0;
+      left: 0;
+      bottom: 0;
+      z-index: 30;
+      padding: 20px 14px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 4px 10px 20px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 16px;
+    }
+
+    .brand-icon {
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, var(--accent), var(--accent-dark));
+      color: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      box-shadow: 0 2px 6px rgba(13, 148, 136, 0.28);
+    }
+
+    .brand-text h1 {
+      font-size: 16px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      color: var(--text);
+      line-height: 1.2;
+    }
+
+    .brand-text span {
+      font-size: 11px;
+      color: var(--text-muted);
+      display: block;
+    }
+
+    .nav-list {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      flex: 1;
+    }
+
+    .nav-btn {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 12px;
+      border-radius: var(--radius-sm);
+      color: var(--text-secondary);
+      font-weight: 500;
+      transition: background var(--transition), color var(--transition);
+      text-align: left;
+      width: 100%;
+    }
+
+    .nav-btn:hover {
+      background: var(--surface-subtle);
+      color: var(--text);
+    }
+
+    .nav-btn.active {
+      background: var(--accent-soft);
+      color: var(--accent-dark);
+      font-weight: 600;
+    }
+
+    .nav-btn .nav-badge {
+      margin-left: auto;
+      font-size: 11px;
+      font-weight: 600;
+      padding: 1px 7px;
+      border-radius: 999px;
+      background: var(--amber-bg);
+      color: var(--amber);
+      border: 1px solid var(--amber-border);
+    }
+
+    .sidebar-footer {
+      border-top: 1px solid var(--border);
+      padding-top: 12px;
+      margin-top: 12px;
+    }
+
+    /* Main Content */
+    .main-area {
+      flex: 1;
+      margin-left: var(--sidebar-w);
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+    }
+
+    .top-header {
+      background: rgba(255, 255, 255, 0.9);
+      backdrop-filter: blur(8px);
+      border-bottom: 1px solid var(--border);
+      padding: 14px 28px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      position: sticky;
+      top: 0;
+      z-index: 20;
+    }
+
+    .header-left h2 {
+      font-size: 18px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      color: var(--text);
+    }
+
+    .header-date {
+      font-size: 12.5px;
+      color: var(--text-muted);
+      margin-top: 1px;
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .content-container {
+      padding: 24px 28px 40px;
+      max-width: 1200px;
+      width: 100%;
+      margin: 0 auto;
+    }
+
+    /* Sample Data Banner */
+    .sample-banner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      background: var(--blue-bg);
+      border: 1px solid #BAE6FD;
+      color: #0369A1;
+      padding: 10px 14px;
+      border-radius: var(--radius-md);
+      margin-bottom: 20px;
+      font-size: 13px;
+    }
+
+    .sample-banner-left {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .sample-banner-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    /* Mobile Bottom Nav */
+    .bottom-nav {
+      display: none;
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      height: var(--bottom-nav-h);
+      background: var(--surface);
+      border-top: 1px solid var(--border);
+      z-index: 30;
+      padding: 4px 6px;
+      justify-content: space-around;
+      align-items: center;
+    }
+
+    .bottom-nav-btn {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      padding: 6px 10px;
+      border-radius: var(--radius-sm);
+      color: var(--text-muted);
+      font-size: 11px;
+      font-weight: 500;
+      flex: 1;
+      max-width: 84px;
+    }
+
+    .bottom-nav-btn.active {
+      color: var(--accent-dark);
+      font-weight: 600;
+    }
+
+    @media (max-width: 860px) {
+      .sidebar {
+        display: none;
+      }
+      .main-area {
+        margin-left: 0;
+        padding-bottom: calc(var(--bottom-nav-h) + 16px);
+      }
+      .top-header {
+        padding: 12px 16px;
+      }
+      .content-container {
+        padding: 16px 16px 24px;
+      }
+      .bottom-nav {
+        display: flex;
+      }
+      .hide-mobile {
+        display: none !important;
+      }
+      .header-left h2 {
+        font-size: 16px;
+      }
+    }
+
+    /* ============================================================
+       BUTTONS, INPUTS, BADGES, CARDS
+       ============================================================ */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 8px 14px;
+      border-radius: var(--radius-sm);
+      font-weight: 600;
+      font-size: 13px;
+      transition: all var(--transition);
+      white-space: nowrap;
+      border: 1px solid transparent;
+    }
+
+    .btn-sm {
+      padding: 6px 10px;
+      font-size: 12px;
+    }
+
+    .btn-icon {
+      padding: 7px;
+      border-radius: var(--radius-sm);
+      color: var(--text-secondary);
+      border: 1px solid var(--border);
+      background: var(--surface);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: all var(--transition);
+    }
+
+    .btn-icon:hover {
+      background: var(--surface-subtle);
+      color: var(--text);
+      border-color: var(--border-strong);
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      color: #FFFFFF;
+    }
+    .btn-primary:hover {
+      background: var(--accent-dark);
+    }
+
+    .btn-secondary {
+      background: var(--surface);
+      color: var(--text);
+      border-color: var(--border);
+      box-shadow: var(--shadow-sm);
+    }
+    .btn-secondary:hover {
+      background: var(--surface-subtle);
+      border-color: var(--border-strong);
+    }
+
+    .btn-ghost {
+      color: var(--text-secondary);
+    }
+    .btn-ghost:hover {
+      background: var(--surface-subtle);
+      color: var(--text);
+    }
+
+    .btn-danger {
+      background: var(--rose);
+      color: #fff;
+    }
+    .btn-danger:hover {
+      background: #BE123C;
+    }
+
+    .btn-danger-soft {
+      background: var(--rose-bg);
+      color: var(--rose);
+      border-color: var(--rose-border);
+    }
+    .btn-danger-soft:hover {
+      background: #FFE4E6;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-sm);
+      padding: 18px 20px;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 3px 8px;
+      border-radius: 999px;
+      font-size: 11.5px;
+      font-weight: 600;
+      border: 1px solid transparent;
+      white-space: nowrap;
+    }
+
+    .badge-emerald {
+      background: var(--emerald-bg);
+      color: var(--emerald);
+      border-color: var(--emerald-border);
+    }
+
+    .badge-amber {
+      background: var(--amber-bg);
+      color: var(--amber);
+      border-color: var(--amber-border);
+    }
+
+    .badge-rose {
+      background: var(--rose-bg);
+      color: var(--rose);
+      border-color: var(--rose-border);
+    }
+
+    .badge-slate {
+      background: #F1F5F9;
+      color: var(--text-secondary);
+      border-color: var(--border);
+    }
+
+    .badge-teal {
+      background: var(--accent-soft);
+      color: var(--accent-dark);
+      border-color: var(--accent-border);
+    }
+
+    .badge-blue {
+      background: var(--blue-bg);
+      color: var(--blue);
+      border-color: #BAE6FD;
+    }
+
+    .input, .select, .textarea {
+      width: 100%;
+      padding: 8px 11px;
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-sm);
+      background: var(--surface);
+      color: var(--text);
+      transition: border-color var(--transition), box-shadow var(--transition);
+    }
+
+    .input:focus, .select:focus, .textarea:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(13, 148, 136, 0.12);
+      outline: none;
+    }
+
+    .textarea {
+      resize: vertical;
+      min-height: 64px;
+    }
+
+    .form-group {
+      margin-bottom: 14px;
+    }
+
+    .form-label {
+      display: block;
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--text-secondary);
+      margin-bottom: 5px;
+    }
+
+    .form-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+
+    .form-row-3 {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 12px;
+    }
+
+    @media (max-width: 560px) {
+      .form-row, .form-row-3 {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .form-error {
+      font-size: 12px;
+      color: var(--rose);
+      margin-top: 4px;
+    }
+
+    .form-hint {
+      font-size: 11.5px;
+      color: var(--text-muted);
+      margin-top: 3px;
+    }
+
+    /* ============================================================
+       KPI GRID
+       ============================================================ */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 14px;
+      margin-bottom: 22px;
+    }
+
+    @media (max-width: 960px) {
+      .kpi-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+    }
+
+    @media (max-width: 480px) {
+      .kpi-grid {
+        gap: 10px;
+      }
+    }
+
+    .kpi-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 15px 16px;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .kpi-label {
+      font-size: 12px;
+      color: var(--text-muted);
+      font-weight: 500;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 6px;
+    }
+
+    .kpi-value {
+      font-size: 22px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      color: var(--text);
+      line-height: 1.2;
+    }
+
+    .kpi-sub {
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-top: 4px;
+    }
+
+    /* ============================================================
+       TODAY VIEW
+       ============================================================ */
+    .today-layout {
+      display: grid;
+      grid-template-columns: 1fr 310px;
+      gap: 20px;
+      align-items: start;
+    }
+
+    @media (max-width: 1024px) {
+      .today-layout {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .time-group {
+      margin-bottom: 20px;
+    }
+
+    .time-group-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 10px;
+      padding: 0 2px;
+    }
+
+    .time-group-title {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text-secondary);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .dose-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .dose-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 14px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      box-shadow: var(--shadow-sm);
+      transition: border-color var(--transition), box-shadow var(--transition);
+    }
+
+    .dose-card:hover {
+      border-color: var(--border-strong);
+      box-shadow: var(--shadow-md);
+    }
+
+    .dose-card.taken {
+      background: #FCFDFD;
+      border-color: var(--emerald-border);
+    }
+
+    .dose-card.taken-late {
+      background: #FFFDF8;
+      border-color: var(--amber-border);
+    }
+
+    .dose-left {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 0;
+    }
+
+    .med-dot {
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+
+    .dose-info {
+      min-width: 0;
+    }
+
+    .dose-name {
+      font-size: 14.5px;
+      font-weight: 600;
+      color: var(--text);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .dose-meta {
+      font-size: 12.5px;
+      color: var(--text-muted);
+      margin-top: 2px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .dose-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+    }
+
+    @media (max-width: 560px) {
+      .dose-card {
+        flex-direction: column;
+        align-items: flex-start;
+      }
+      .dose-actions {
+        width: 100%;
+        justify-content: flex-start;
+        padding-top: 4px;
+      }
+    }
+
+    .attention-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 11px 0;
+      border-bottom: 1px solid var(--border);
+    }
+    .attention-item:last-child {
+      border-bottom: none;
+      padding-bottom: 0;
+    }
+    .attention-item:first-child {
+      padding-top: 0;
+    }
+
+    /* ============================================================
+       TOOLBAR & FILTER CHIPS
+       ============================================================ */
+    .toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 18px;
+      flex-wrap: wrap;
+    }
+
+    .search-wrap {
+      position: relative;
+      flex: 1;
+      min-width: 200px;
+      max-width: 340px;
+    }
+
+    .search-wrap svg {
+      position: absolute;
+      left: 10px;
+      top: 50%;
+      transform: translateY(-50%);
+      color: var(--text-muted);
+      pointer-events: none;
+    }
+
+    .search-wrap input {
+      padding-left: 34px;
+    }
+
+    .chip-group {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .chip {
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 12.5px;
+      font-weight: 500;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text-secondary);
+      transition: all var(--transition);
+    }
+
+    .chip:hover {
+      border-color: var(--border-strong);
+      color: var(--text);
+    }
+
+    .chip.active {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+      color: var(--accent-dark);
+      font-weight: 600;
+    }
+
+    .segmented {
+      display: inline-flex;
+      background: #EEF2F6;
+      padding: 3px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+    }
+
+    .seg-btn {
+      padding: 5px 11px;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-secondary);
+      border-radius: 6px;
+      transition: all var(--transition);
+    }
+
+    .seg-btn.active {
+      background: var(--surface);
+      color: var(--text);
+      box-shadow: var(--shadow-sm);
+    }
+
+    /* ============================================================
+       INVENTORY GRID
+       ============================================================ */
+    .inv-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(310px, 1fr));
+      gap: 16px;
+    }
+
+    .inv-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-sm);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      transition: box-shadow var(--transition), border-color var(--transition);
+    }
+
+    .inv-card:hover {
+      box-shadow: var(--shadow-md);
+      border-color: var(--border-strong);
+    }
+
+    .inv-accent-bar {
+      height: 4px;
+      width: 100%;
+    }
+
+    .inv-card-body {
+      padding: 16px 18px;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .inv-header {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .inv-title {
+      font-size: 15.5px;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .inv-sub {
+      font-size: 12.5px;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    .progress-track {
+      height: 8px;
+      background: #EEF2F6;
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      border-radius: 999px;
+      transition: width 300ms ease;
+    }
+
+    .inv-stats {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      background: var(--surface-subtle);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 10px 12px;
+      font-size: 12px;
+    }
+
+    .inv-stat-label {
+      color: var(--text-muted);
+      display: block;
+    }
+
+    .inv-stat-val {
+      font-weight: 700;
+      color: var(--text);
+      font-size: 13px;
+    }
+
+    .inv-card-footer {
+      padding: 12px 18px;
+      border-top: 1px solid var(--border);
+      background: var(--surface-subtle);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    /* ============================================================
+       MILESTONES VIEW
+       ============================================================ */
+    .milestone-cards-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+      gap: 12px;
+      margin-bottom: 20px;
+    }
+
+    .ms-card {
+      background: var(--surface);
+      border: 1.5px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 14px 16px;
+      cursor: pointer;
+      transition: all var(--transition);
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .ms-card:hover {
+      border-color: var(--border-strong);
+    }
+
+    .ms-card.active {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+    }
+
+    .ms-summary-banner {
+      border-radius: var(--radius-md);
+      padding: 14px 18px;
+      margin-bottom: 18px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      flex-wrap: wrap;
+      border: 1px solid;
+    }
+
+    .ms-summary-banner.ok {
+      background: var(--emerald-bg);
+      border-color: var(--emerald-border);
+      color: #065F46;
+    }
+
+    .ms-summary-banner.warn {
+      background: var(--rose-bg);
+      border-color: var(--rose-border);
+      color: #9F1239;
+    }
+
+    /* Runway Visualization */
+    .runway-wrap {
+      position: relative;
+      padding: 10px 0 6px;
+    }
+
+    .runway-row {
+      display: grid;
+      grid-template-columns: 165px 1fr 78px;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+
+    @media (max-width: 600px) {
+      .runway-row {
+        grid-template-columns: 110px 1fr 62px;
+        gap: 8px;
+        font-size: 12px;
+      }
+    }
+
+    .runway-track {
+      position: relative;
+      height: 22px;
+      background: #F1F5F9;
+      border-radius: 6px;
+      overflow: visible;
+    }
+
+    .runway-bar {
+      height: 100%;
+      border-radius: 6px;
+      transition: width 300ms ease;
+    }
+
+    .runway-marker {
+      position: absolute;
+      top: -6px;
+      bottom: -6px;
+      width: 2px;
+      border-left: 2px dashed var(--text);
+      z-index: 4;
+      pointer-events: none;
+    }
+
+    /* Tables */
+    .table-wrap {
+      overflow-x: auto;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+    }
+
+    th {
+      text-align: left;
+      padding: 10px 12px;
+      font-size: 11.5px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--text-muted);
+      border-bottom: 1px solid var(--border);
+      background: var(--surface-subtle);
+      white-space: nowrap;
+    }
+
+    td {
+      padding: 11px 12px;
+      border-bottom: 1px solid var(--border);
+      vertical-align: middle;
+    }
+
+    tr:last-child td {
+      border-bottom: none;
+    }
+
+    /* ============================================================
+       TRENDS & CHARTS
+       ============================================================ */
+    .charts-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 18px;
+      margin-bottom: 20px;
+    }
+
+    .chart-header {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 12px;
+      flex-wrap: wrap;
+    }
+
+    .chart-title {
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .chart-sub {
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .chart-svg {
+      width: 100%;
+      height: auto;
+      display: block;
+      overflow: visible;
+    }
+
+    .chart-tooltip {
+      position: fixed;
+      z-index: 100;
+      background: #0F172A;
+      color: #FFFFFF;
+      padding: 8px 11px;
+      border-radius: 8px;
+      font-size: 12px;
+      line-height: 1.4;
+      pointer-events: none;
+      box-shadow: var(--shadow-lg);
+      max-width: 240px;
+      opacity: 0;
+      transition: opacity 120ms ease;
+    }
+
+    .chart-tooltip.visible {
+      opacity: 1;
+    }
+
+    /* Heatmap Strip */
+    .heatmap-scroll {
+      overflow-x: auto;
+      padding-bottom: 6px;
+    }
+
+    .heatmap-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 6px;
+    }
+
+    .heatmap-label {
+      width: 150px;
+      flex-shrink: 0;
+      font-size: 12.5px;
+      font-weight: 500;
+      color: var(--text);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .heatmap-cells {
+      display: flex;
+      gap: 4px;
+    }
+
+    .heatmap-cell {
+      width: 16px;
+      height: 16px;
+      border-radius: 4px;
+      flex-shrink: 0;
+      cursor: default;
+      transition: transform 100ms ease;
+    }
+
+    .heatmap-cell:hover {
+      transform: scale(1.2);
+    }
+
+    /* ============================================================
+       MODALS & TOAST
+       ============================================================ */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.45);
+      backdrop-filter: blur(2px);
+      z-index: 60;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 160ms ease;
+    }
+
+    .modal-backdrop.open {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .modal {
+      background: var(--surface);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-lg);
+      width: 100%;
+      max-width: 540px;
+      max-height: 90vh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      transform: translateY(10px) scale(0.98);
+      transition: transform 180ms ease;
+    }
+
+    .modal-backdrop.open .modal {
+      transform: translateY(0) scale(1);
+    }
+
+    .modal-header {
+      padding: 16px 20px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .modal-header h3 {
+      font-size: 16px;
+      font-weight: 700;
+    }
+
+    .modal-body {
+      padding: 18px 20px;
+      overflow-y: auto;
+    }
+
+    .modal-footer {
+      padding: 14px 20px;
+      border-top: 1px solid var(--border);
+      background: var(--surface-subtle);
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 8px;
+    }
+
+    /* Color Swatches */
+    .swatch-row {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .swatch {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      cursor: pointer;
+      border: 2px solid transparent;
+      transition: transform 120ms ease;
+    }
+
+    .swatch.selected {
+      border-color: var(--text);
+      transform: scale(1.1);
+    }
+
+    /* Weekday Picker */
+    .weekday-picker {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .wd-btn {
+      width: 38px;
+      height: 34px;
+      border-radius: 8px;
+      border: 1px solid var(--border-strong);
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-secondary);
+      background: var(--surface);
+    }
+
+    .wd-btn.active {
+      background: var(--accent);
+      color: #fff;
+      border-color: var(--accent);
+    }
+
+    /* Toast */
+    .toast-container {
+      position: fixed;
+      bottom: 24px;
+      right: 24px;
+      z-index: 90;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      max-width: 360px;
+    }
+
+    @media (max-width: 860px) {
+      .toast-container {
+        bottom: calc(var(--bottom-nav-h) + 14px);
+        left: 16px;
+        right: 16px;
+        max-width: none;
+      }
+    }
+
+    .toast {
+      background: #0F172A;
+      color: #FFFFFF;
+      padding: 12px 14px;
+      border-radius: var(--radius-md);
+      box-shadow: var(--shadow-lg);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      font-size: 13px;
+      animation: toastIn 180ms ease;
+    }
+
+    .toast-undo {
+      color: #5EEAD4;
+      font-weight: 700;
+      font-size: 12.5px;
+      padding: 2px 6px;
+      border-radius: 4px;
+    }
+    .toast-undo:hover {
+      background: rgba(255, 255, 255, 0.1);
+    }
+
+    @keyframes toastIn {
+      from { transform: translateY(12px); opacity: 0; }
+      to { transform: translateY(0); opacity: 1; }
+    }
+
+    /* Empty States */
+    .empty-state {
+      text-align: center;
+      padding: 40px 20px;
+      color: var(--text-muted);
+    }
+
+    .empty-state h4 {
+      color: var(--text);
+      font-size: 15px;
+      margin: 10px 0 4px;
+    }
+
+    .empty-state p {
+      font-size: 13px;
+      max-width: 360px;
+      margin: 0 auto 14px;
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Desktop Sidebar -->
+    <aside class="sidebar" aria-label="Primary Navigation">
+      <div class="brand">
+        <div class="brand-icon" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M10.5 20.5 19 12a4.95 4.95 0 1 0-7-7L3.5 13.5a4.95 4.95 0 1 0 7 7Z"/>
+            <path d="m8.5 8.5 7 7"/>
+          </svg>
+        </div>
+        <div class="brand-text">
+          <h1>MedTrack</h1>
+          <span>Personal Med Log</span>
+        </div>
+      </div>
+
+      <nav class="nav-list" id="sidebarNav">
+        <button class="nav-btn active" data-view="today">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+          <span>Today</span>
+        </button>
+        <button class="nav-btn" data-view="inventory">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/></svg>
+          <span>Inventory</span>
+          <span class="nav-badge" id="navLowStockBadge" style="display:none;">0</span>
+        </button>
+        <button class="nav-btn" data-view="milestones">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="4" rx="2"/><line x1="16" x2="16" y1="2" y2="6"/><line x1="8" x2="8" y1="2" y2="6"/><line x1="3" x2="21" y1="10" y2="10"/><path d="m9 16 2 2 4-4"/></svg>
+          <span>Milestones</span>
+        </button>
+        <button class="nav-btn" data-view="trends">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="m19 9-5 5-4-4-3 3"/></svg>
+          <span>Timing Trends</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <button class="nav-btn" id="openSettingsBtn">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.604.852.997 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+          <span>Settings & Data</span>
+        </button>
+      </div>
+    </aside>
+
+    <!-- Main Content Area -->
+    <div class="main-area">
+      <header class="top-header">
+        <div class="header-left">
+          <h2 id="viewTitle">Today</h2>
+          <div class="header-date tabular" id="todayFormatted"></div>
+        </div>
+        <div class="header-actions">
+          <button class="btn-icon" id="mobileSettingsBtn" title="Settings & Data" aria-label="Settings & Data" style="display:none;">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.604.852.997 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+          </button>
+          <button class="btn btn-secondary btn-sm" id="quickLogDoseBtn">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+            <span>Log Dose</span>
+          </button>
+          <button class="btn btn-primary btn-sm" id="quickAddMedBtn">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+            <span class="hide-mobile">Add Medicine</span>
+            <span style="display:none;" class="show-mobile-inline">Med</span>
+          </button>
+        </div>
+      </header>
+
+      <main class="content-container">
+        <div id="sampleBannerHost"></div>
+        <div id="viewHost"></div>
+      </main>
+    </div>
+
+    <!-- Mobile Bottom Navigation -->
+    <nav class="bottom-nav" id="bottomNav" aria-label="Mobile Navigation">
+      <button class="bottom-nav-btn active" data-view="today">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+        <span>Today</span>
+      </button>
+      <button class="bottom-nav-btn" data-view="inventory">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/></svg>
+        <span>Inventory</span>
+      </button>
+      <button class="bottom-nav-btn" data-view="milestones">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="4" rx="2"/><line x1="16" x2="16" y1="2" y2="6"/><line x1="8" x2="8" y1="2" y2="6"/><line x1="3" x2="21" y1="10" y2="10"/><path d="m9 16 2 2 4-4"/></svg>
+        <span>Milestones</span>
+      </button>
+      <button class="bottom-nav-btn" data-view="trends">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="m19 9-5 5-4-4-3 3"/></svg>
+        <span>Trends</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- Modal Backdrop -->
+  <div class="modal-backdrop" id="modalBackdrop" role="dialog" aria-modal="true">
+    <div class="modal" id="modalBox">
+      <div class="modal-header">
+        <h3 id="modalTitle">Modal</h3>
+        <button class="btn-icon" id="modalCloseBtn" aria-label="Close modal">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+      <div class="modal-body" id="modalBody"></div>
+      <div class="modal-footer" id="modalFooter"></div>
+    </div>
+  </div>
+
+  <!-- Chart Tooltip -->
+  <div class="chart-tooltip" id="chartTooltip"></div>
+
+  <!-- Toast Container -->
+  <div class="toast-container" id="toastContainer"></div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      /* ============================================================
+         CONSTANTS & STATE
+         ============================================================ */
+      const STORAGE_KEY = 'medtrack_v1';
+      const MED_COLORS = [
+        '#0D9488', '#2563EB', '#7C3AED', '#DB2777',
+        '#EA580C', '#CA8A04', '#059669', '#4F46E5'
+      ];
+      const WEEKDAY_NAMES = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+      const FORMS = ['Tablet', 'Capsule', 'ml', 'Drop', 'Puff', 'Sachet'];
+
+      let state = null;
+      let currentView = 'today';
+
+      // View-specific ephemeral UI state
+      const ui = {
+        invSearch: '',
+        invFilter: 'all',
+        msTargetDate: '',
+        msSelectedId: null,
+        msIncludeTodayUntaken: true,
+        trendMedId: 'all',
+        trendSlot: 'all',
+        trendRange: 14, // 7, 14, 30, 0 (all)
+        logSearch: ''
+      };
+
+      /* ============================================================
+         LOCAL-TIMEZONE DATE & TIME HELPERS
+         ============================================================ */
+      function toLocalDateStr(date) {
+        const y = date.getFullYear();
+        const m = String(date.getMonth() + 1).padStart(2, '0');
+        const d = String(date.getDate()).padStart(2, '0');
+        return `${y}-${m}-${d}`;
+      }
+
+      function todayStr() {
+        return toLocalDateStr(new Date());
+      }
+
+      function parseLocalDate(str) {
+        const [y, m, d] = str.split('-').map(Number);
+        return new Date(y, m - 1, d);
+      }
+
+      function addDays(dateStr, days) {
+        const dt = parseLocalDate(dateStr);
+        dt.setDate(dt.getDate() + days);
+        return toLocalDateStr(dt);
+      }
+
+      function daysBetween(strA, strB) {
+        const a = parseLocalDate(strA);
+        const b = parseLocalDate(strB);
+        return Math.round((b - a) / (1000 * 60 * 60 * 24));
+      }
+
+      function endOfMonthStr(refStr) {
+        const dt = parseLocalDate(refStr);
+        const last = new Date(dt.getFullYear(), dt.getMonth() + 1, 0);
+        return toLocalDateStr(last);
+      }
+
+      function formatDatePretty(dateStr, opts = { day: 'numeric', month: 'short', year: 'numeric' }) {
+        if (!dateStr) return '—';
+        return parseLocalDate(dateStr).toLocaleDateString(undefined, opts);
+      }
+
+      function formatDateShort(dateStr) {
+        if (!dateStr) return '—';
+        return parseLocalDate(dateStr).toLocaleDateString(undefined, { day: 'numeric', month: 'short' });
+      }
+
+      function nowHHMM() {
+        const d = new Date();
+        return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+      }
+
+      function timeToMinutes(hhmm) {
+        if (!hhmm) return 0;
+        const [h, m] = hhmm.split(':').map(Number);
+        return (h || 0) * 60 + (m || 0);
+      }
+
+      function minutesToTime(totalMin) {
+        let m = Math.round(totalMin) % 1440;
+        if (m < 0) m += 1440;
+        const h = Math.floor(m / 60);
+        const min = m % 60;
+        return `${String(h).padStart(2, '0')}:${String(min).padStart(2, '0')}`;
+      }
+
+      function formatTime12(hhmm) {
+        if (!hhmm) return '—';
+        const [hStr, mStr] = hhmm.split(':');
+        let h = parseInt(hStr, 10);
+        const m = mStr || '00';
+        const ampm = h >= 12 ? 'PM' : 'AM';
+        h = h % 12 || 12;
+        return `${h}:${m} ${ampm}`;
+      }
+
+      function computeVariance(scheduledHHMM, actualHHMM) {
+        if (!scheduledHHMM || !actualHHMM) return null;
+        let diff = timeToMinutes(actualHHMM) - timeToMinutes(scheduledHHMM);
+        // Midnight wrap-around handling: keep within [-720, +720]
+        if (diff > 720) diff -= 1440;
+        if (diff < -720) diff += 1440;
+        return diff;
+      }
+
+      function formatVariance(v) {
+        if (v === null || v === undefined) return 'Ad-hoc';
+        if (v === 0) return 'Exact';
+        return v > 0 ? `+${v}m` : `${v}m`;
+      }
+
+      function uid(prefix = 'id') {
+        return `${prefix}_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 7)}`;
+      }
+
+      function escapeHtml(str) {
+        return String(str ?? '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
+
+      function pluralizeForm(form, qty) {
+        const lower = form.toLowerCase();
+        if (lower === 'ml') return 'ml';
+        if (qty === 1) return lower;
+        if (lower === 'sachet') return 'sachets';
+        return lower + 's';
+      }
+
+      /* ============================================================
+         SCHEDULE & INVENTORY CALCULATIONS
+         ============================================================ */
+      function isMedScheduledOnDate(med, dateStr) {
+        if (!med.times || med.times.length === 0) return false;
+        const dt = parseLocalDate(dateStr);
+        if (med.scheduleType === 'daily') return true;
+        if (med.scheduleType === 'weekdays') {
+          return Array.isArray(med.weekdays) && med.weekdays.includes(dt.getDay());
+        }
+        if (med.scheduleType === 'interval') {
+          const interval = Math.max(1, parseInt(med.intervalDays, 10) || 2);
+          const anchor = med.startDate || todayStr();
+          const diff = daysBetween(anchor, dateStr);
+          if (diff < 0) return false;
+          return diff % interval === 0;
+        }
+        return true;
+      }
+
+      function getAvgDailyUsage(med) {
+        const perDose = Number(med.doseQty) || 1;
+        const dosesPerScheduledDay = (med.times || []).length;
+        if (dosesPerScheduledDay === 0) return 0;
+        if (med.scheduleType === 'daily') return perDose * dosesPerScheduledDay;
+        if (med.scheduleType === 'interval') {
+          const interval = Math.max(1, parseInt(med.intervalDays, 10) || 2);
+          return (perDose * dosesPerScheduledDay) / interval;
+        }
+        if (med.scheduleType === 'weekdays') {
+          const wdCount = (med.weekdays || []).length;
+          return (perDose * dosesPerScheduledDay * wdCount) / 7;
+        }
+        return 0;
+      }
+
+      function getScheduleSummary(med) {
+        const qtyLabel = `${med.doseQty} ${pluralizeForm(med.form, med.doseQty)}`;
+        const timesStr = (med.times || []).slice().sort().map(formatTime12).join(', ');
+        if (med.scheduleType === 'daily') {
+          const freq = med.times.length === 1 ? 'once/day' : `${med.times.length}×/day`;
+          return `${qtyLabel} ${freq} · ${timesStr}`;
+        }
+        if (med.scheduleType === 'interval') {
+          const intv = Math.max(1, parseInt(med.intervalDays, 10) || 2);
+          const label = intv === 2 ? 'every 2 days' : `every ${intv} days`;
+          return `${qtyLabel} ${label} · ${timesStr}`;
+        }
+        if (med.scheduleType === 'weekdays') {
+          const days = (med.weekdays || []).slice().sort().map(d => WEEKDAY_NAMES[d]).join(', ');
+          return `${qtyLabel} on ${days || 'selected days'} · ${timesStr}`;
+        }
+        return timesStr;
+      }
+
+      function getEstimatedRunOut(med) {
+        const avg = getAvgDailyUsage(med);
+        if (avg <= 0) return { daysLeft: Infinity, runOutDate: null };
+        const daysLeft = Math.floor((Number(med.stock) || 0) / avg);
+        const runOutDate = addDays(todayStr(), daysLeft);
+        return { daysLeft, runOutDate };
+      }
+
+      function getExpiryStatus(expiryDate) {
+        if (!expiryDate) return null;
+        const diff = daysBetween(todayStr(), expiryDate);
+        if (diff < 0) return { status: 'expired', days: diff, label: `Expired ${Math.abs(diff)}d ago` };
+        if (diff <= 30) return { status: 'soon', days: diff, label: `Expires in ${diff}d` };
+        return { status: 'ok', days: diff, label: `Exp ${formatDateShort(expiryDate)}` };
+      }
+
+      function getMedStockStatus(med) {
+        const { daysLeft } = getEstimatedRunOut(med);
+        const thresh = state.settings.lowStockDaysThreshold || 7;
+        if (med.stock <= 0 || daysLeft <= 2) return 'critical';
+        if (daysLeft <= thresh) return 'low';
+        return 'healthy';
+      }
+
+      function calcUnitsNeededUntil(med, targetDateStr, includeTodayUntaken = true) {
+        const today = todayStr();
+        if (targetDateStr < today) return { dosesNeeded: 0, unitsNeeded: 0 };
+
+        let dosesNeeded = 0;
+        const totalDays = daysBetween(today, targetDateStr);
+        const perDose = Number(med.doseQty) || 1;
+
+        for (let i = 0; i <= totalDays; i++) {
+          const dStr = addDays(today, i);
+          if (!isMedScheduledOnDate(med, dStr)) continue;
+          const sortedTimes = (med.times || []).slice().sort();
+          if (i === 0) {
+            if (!includeTodayUntaken) continue;
+            for (const slot of sortedTimes) {
+              const taken = state.doseLogs.some(
+                l => l.medicineId === med.id && l.date === today && l.scheduledTime === slot
+              );
+              if (!taken) dosesNeeded++;
+            }
+          } else {
+            dosesNeeded += sortedTimes.length;
+          }
+        }
+        return { dosesNeeded, unitsNeeded: dosesNeeded * perDose };
+      }
+
+      function getMilestoneSummary(targetDateStr, includeTodayUntaken = true) {
+        let covered = 0;
+        let shortCount = 0;
+        const rows = state.medicines.map(med => {
+          const { dosesNeeded, unitsNeeded } = calcUnitsNeededUntil(med, targetDateStr, includeTodayUntaken);
+          const stock = Number(med.stock) || 0;
+          const diff = stock - unitsNeeded;
+          const avg = getAvgDailyUsage(med);
+          const bufferDays = avg > 0 ? Math.floor(diff / avg) : 0;
+          const { daysLeft, runOutDate } = getEstimatedRunOut(med);
+
+          let status = 'enough';
+          if (diff < 0) {
+            status = 'short';
+            shortCount++;
+          } else if (avg > 0 && bufferDays <= 2) {
+            status = 'tight';
+            covered++;
+          } else {
+            covered++;
+          }
+
+          let refillUnits = 0;
+          let refillPacks = 0;
+          if (diff < 0) {
+            refillUnits = Math.abs(diff);
+            if (med.packSize && Number(med.packSize) > 0) {
+              refillPacks = Math.ceil(refillUnits / Number(med.packSize));
+            }
+          }
+
+          return {
+            med,
+            dosesNeeded,
+            unitsNeeded,
+            stock,
+            diff,
+            bufferDays,
+            daysLeft,
+            runOutDate,
+            status,
+            refillUnits,
+            refillPacks
+          };
+        });
+
+        return { covered, shortCount, total: state.medicines.length, rows };
+      }
+
+      /* ============================================================
+         SAMPLE DATA GENERATOR (Dynamic relative to today)
+         ============================================================ */
+      function buildSampleData() {
+        const today = todayStr();
+        const vitId = 'med_vitd3';
+        const bpId = 'med_bp';
+        const omegaId = 'med_omega3';
+        const ironId = 'med_iron';
+
+        const medicines = [
+          {
+            id: vitId,
+            name: 'Sample Vitamin D3',
+            strength: '2000 IU',
+            form: 'Capsule',
+            doseQty: 1,
+            stock: 26,
+            packSize: 15,
+            expiryDate: addDays(today, 210),
+            notes: 'Take after breakfast with water',
+            color: '#0D9488',
+            scheduleType: 'daily',
+            intervalDays: 1,
+            startDate: addDays(today, -30),
+            weekdays: [0, 1, 2, 3, 4, 5, 6],
+            times: ['08:30']
+          },
+          {
+            id: bpId,
+            name: 'Sample Daily BP Med',
+            strength: '5 mg',
+            form: 'Tablet',
+            doseQty: 1,
+            stock: 14,
+            packSize: 10,
+            expiryDate: addDays(today, 140),
+            notes: 'Morning & evening, do not skip',
+            color: '#2563EB',
+            scheduleType: 'daily',
+            intervalDays: 1,
+            startDate: addDays(today, -30),
+            weekdays: [0, 1, 2, 3, 4, 5, 6],
+            times: ['08:00', '20:00']
+          },
+          {
+            id: omegaId,
+            name: 'Sample Omega-3',
+            strength: '1000 mg',
+            form: 'Capsule',
+            doseQty: 2,
+            stock: 48,
+            packSize: 30,
+            expiryDate: addDays(today, 180),
+            notes: 'With lunch to avoid aftertaste',
+            color: '#7C3AED',
+            scheduleType: 'daily',
+            intervalDays: 1,
+            startDate: addDays(today, -30),
+            weekdays: [0, 1, 2, 3, 4, 5, 6],
+            times: ['13:30']
+          },
+          {
+            id: ironId,
+            name: 'Sample Iron Support',
+            strength: '65 mg',
+            form: 'Tablet',
+            doseQty: 1,
+            stock: 5,
+            packSize: 10,
+            expiryDate: addDays(today, 25),
+            notes: 'Alternate days before dinner',
+            color: '#EA580C',
+            scheduleType: 'interval',
+            intervalDays: 2,
+            startDate: addDays(today, -20),
+            weekdays: [],
+            times: ['18:00']
+          }
+        ];
+
+        // Deterministic pseudo-random offsets for realistic timing variations
+        const vitOffsets = [8, -6, 14, 4, -10, 46, 12, -3, 19, 7, -8, 11, 22, -5, 58, 9, -4, 15, 6, 18, 10];
+        const bpAmOffsets = [5, -8, 12, -4, 9, 18, -6, 44, 11, 3, -9, 14, 7, -5, 16, 8, -3, 12, 5, 10, 6];
+        const bpPmOffsets = [15, 22, -5, 10, 52, 8, 19, -7, 14, 72, 11, -3, 18, 9, 25, -4, 13, 6, 41, 16, 12];
+        const omegaOffsets = [10, 18, -8, 12, 24, -12, 8, 15, 55, 6, -5, 19, 11, 22, -6, 14, 9, 48, 7, 13, -4];
+        const ironOffsets = [-5, 12, 8, 45, 16, -8, 14, 20, -4, 10, 15];
+
+        const doseLogs = [];
+        for (let i = 21; i >= 1; i--) {
+          const dStr = addDays(today, -i);
+          const idx = 21 - i;
+
+          // Vitamin D3 (miss day index 9)
+          if (idx !== 9) {
+            const sched = '08:30';
+            const actual = minutesToTime(timeToMinutes(sched) + vitOffsets[idx % vitOffsets.length]);
+            doseLogs.push({
+              id: `log_vit_${i}`,
+              medicineId: vitId,
+              date: dStr,
+              scheduledTime: sched,
+              actualTime: actual,
+              takenAtISO: `${dStr}T${actual}:00`,
+              qty: 1,
+              note: vitOffsets[idx] > 35 ? 'Woke up late' : '',
+              varianceMinutes: computeVariance(sched, actual),
+              deductedStock: true
+            });
+          }
+
+          // BP Med AM
+          {
+            const sched = '08:00';
+            const actual = minutesToTime(timeToMinutes(sched) + bpAmOffsets[idx % bpAmOffsets.length]);
+            doseLogs.push({
+              id: `log_bpam_${i}`,
+              medicineId: bpId,
+              date: dStr,
+              scheduledTime: sched,
+              actualTime: actual,
+              takenAtISO: `${dStr}T${actual}:00`,
+              qty: 1,
+              note: '',
+              varianceMinutes: computeVariance(sched, actual),
+              deductedStock: true
+            });
+          }
+
+          // BP Med PM (miss day index 14)
+          if (idx !== 14) {
+            const sched = '20:00';
+            const actual = minutesToTime(timeToMinutes(sched) + bpPmOffsets[idx % bpPmOffsets.length]);
+            doseLogs.push({
+              id: `log_bppm_${i}`,
+              medicineId: bpId,
+              date: dStr,
+              scheduledTime: sched,
+              actualTime: actual,
+              takenAtISO: `${dStr}T${actual}:00`,
+              qty: 1,
+              note: bpPmOffsets[idx] > 40 ? 'Out for dinner' : '',
+              varianceMinutes: computeVariance(sched, actual),
+              deductedStock: true
+            });
+          }
+
+          // Omega-3
+          {
+            const sched = '13:30';
+            const actual = minutesToTime(timeToMinutes(sched) + omegaOffsets[idx % omegaOffsets.length]);
+            doseLogs.push({
+              id: `log_om_${i}`,
+              medicineId: omegaId,
+              date: dStr,
+              scheduledTime: sched,
+              actualTime: actual,
+              takenAtISO: `${dStr}T${actual}:00`,
+              qty: 2,
+              note: '',
+              varianceMinutes: computeVariance(sched, actual),
+              deductedStock: true
+            });
+          }
+
+          // Iron Support (interval 2 days anchored to today-20)
+          if (isMedScheduledOnDate(medicines[3], dStr)) {
+            const sched = '18:00';
+            const offset = ironOffsets[(idx % ironOffsets.length)];
+            const actual = minutesToTime(timeToMinutes(sched) + offset);
+            doseLogs.push({
+              id: `log_ir_${i}`,
+              medicineId: ironId,
+              date: dStr,
+              scheduledTime: sched,
+              actualTime: actual,
+              takenAtISO: `${dStr}T${actual}:00`,
+              qty: 1,
+              note: '',
+              varianceMinutes: computeVariance(sched, actual),
+              deductedStock: true
+            });
+          }
+        }
+
+        // One morning dose already logged today
+        doseLogs.push({
+          id: 'log_today_bpam',
+          medicineId: bpId,
+          date: today,
+          scheduledTime: '08:00',
+          actualTime: '08:11',
+          takenAtISO: `${today}T08:11:00`,
+          qty: 1,
+          note: 'With warm water',
+          varianceMinutes: 11,
+          deductedStock: true
+        });
+
+        const milestones = [
+          {
+            id: 'ms_doctor',
+            name: 'Doctor Follow-Up',
+            date: addDays(today, 12),
+            note: 'Routine BP & vitamin review'
+          },
+          {
+            id: 'ms_trip',
+            name: 'Family Trip',
+            date: addDays(today, 22),
+            note: 'Pack extra doses in carry-on pouch'
+          },
+          {
+            id: 'ms_refill',
+            name: 'Month-End Refill Cycle',
+            date: addDays(today, 35),
+            note: 'Monthly pharmacy order'
+          }
+        ];
+
+        return {
+          version: 1,
+          settings: {
+            onTimeWindowMinutes: 30,
+            lowStockDaysThreshold: 7
+          },
+          meta: {
+            isSampleData: true,
+            bannerDismissed: false
+          },
+          medicines,
+          doseLogs,
+          milestones
+        };
+      }
+
+      /* ============================================================
+         PERSISTENCE
+         ============================================================ */
+      function loadState() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            if (parsed && Array.isArray(parsed.medicines) && Array.isArray(parsed.doseLogs)) {
+              return parsed;
+            }
+          }
+        } catch (e) {
+          console.warn('Could not load MedTrack state:', e);
+        }
+        const fresh = buildSampleData();
+        saveState(fresh);
+        return fresh;
+      }
+
+      function saveState(nextState = state) {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(nextState));
+        } catch (e) {
+          console.warn('Could not save MedTrack state:', e);
+        }
+      }
+
+      /* ============================================================
+         TOAST & MODAL HELPERS
+         ============================================================ */
+      function showToast(message, undoCallback = null) {
+        const host = document.getElementById('toastContainer');
+        const el = document.createElement('div');
+        el.className = 'toast';
+        const span = document.createElement('span');
+        span.textContent = message;
+        el.appendChild(span);
+
+        if (undoCallback) {
+          const btn = document.createElement('button');
+          btn.className = 'toast-undo';
+          btn.textContent = 'Undo';
+          btn.addEventListener('click', () => {
+            undoCallback();
+            el.remove();
+          });
+          el.appendChild(btn);
+        }
+
+        host.appendChild(el);
+        setTimeout(() => {
+          if (el.parentNode) el.remove();
+        }, 5000);
+      }
+
+      let activeModalOnEscape = null;
+
+      function openModal({ title, bodyHtml, footerHtml, onMount }) {
+        document.getElementById('modalTitle').textContent = title;
+        document.getElementById('modalBody').innerHTML = bodyHtml;
+        document.getElementById('modalFooter').innerHTML = footerHtml || '';
+        document.getElementById('modalBackdrop').classList.add('open');
+        if (onMount) onMount();
+      }
+
+      function closeModal() {
+        document.getElementById('modalBackdrop').classList.remove('open');
+        activeModalOnEscape = null;
+      }
+
+      document.getElementById('modalCloseBtn').addEventListener('click', closeModal);
+      document.getElementById('modalBackdrop').addEventListener('click', (e) => {
+        if (e.target.id === 'modalBackdrop') closeModal();
+      });
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && document.getElementById('modalBackdrop').classList.contains('open')) {
+          closeModal();
+        }
+      });
+
+      /* ============================================================
+         CHART TOOLTIP
+         ============================================================ */
+      const tooltipEl = document.getElementById('chartTooltip');
+
+      function showTooltip(evt, html) {
+        tooltipEl.innerHTML = html;
+        tooltipEl.classList.add('visible');
+        const x = Math.min(window.innerWidth - 250, Math.max(8, evt.clientX + 12));
+        const y = Math.min(window.innerHeight - 100, Math.max(8, evt.clientY - 12));
+        tooltipEl.style.left = `${x}px`;
+        tooltipEl.style.top = `${y}px`;
+      }
+
+      function hideTooltip() {
+        tooltipEl.classList.remove('visible');
+      }
+
+      /* ============================================================
+         CORE ACTIONS (LOG, UNDO, DELETE, REFILL)
+         ============================================================ */
+      function logDoseNow(medId, scheduledTime) {
+        const med = state.medicines.find(m => m.id === medId);
+        if (!med) return;
+        const today = todayStr();
+        const actual = nowHHMM();
+        const qty = Number(med.doseQty) || 1;
+        const log = {
+          id: uid('log'),
+          medicineId: med.id,
+          date: today,
+          scheduledTime: scheduledTime || null,
+          actualTime: actual,
+          takenAtISO: `${today}T${actual}:00`,
+          qty,
+          note: '',
+          varianceMinutes: scheduledTime ? computeVariance(scheduledTime, actual) : null,
+          deductedStock: true
+        };
+        state.doseLogs.push(log);
+        med.stock = Math.max(0, Number((med.stock - qty).toFixed(2)));
+        saveState();
+        renderAll();
+
+        showToast(`Logged ${med.name} at ${formatTime12(actual)}`, () => {
+          const idx = state.doseLogs.findIndex(l => l.id === log.id);
+          if (idx > -1) {
+            state.doseLogs.splice(idx, 1);
+            med.stock = Number((med.stock + qty).toFixed(2));
+            saveState();
+            renderAll();
+            showToast('Dose log undone & stock restored');
+          }
+        });
+      }
+
+      function deleteDoseLog(logId, showUndo = true) {
+        const idx = state.doseLogs.findIndex(l => l.id === logId);
+        if (idx === -1) return;
+        const removed = state.doseLogs[idx];
+        state.doseLogs.splice(idx, 1);
+        const med = state.medicines.find(m => m.id === removed.medicineId);
+        if (med && removed.deductedStock) {
+          med.stock = Number((med.stock + (Number(removed.qty) || 1)).toFixed(2));
+        }
+        saveState();
+        renderAll();
+
+        if (showUndo) {
+          showToast('Dose deleted & stock restored', () => {
+            state.doseLogs.push(removed);
+            if (med && removed.deductedStock) {
+              med.stock = Math.max(0, Number((med.stock - (Number(removed.qty) || 1)).toFixed(2)));
+            }
+            saveState();
+            renderAll();
+          });
+        }
+      }
+
+      /* ============================================================
+         NAVIGATION & HEADER
+         ============================================================ */
+      function switchView(view) {
+        currentView = view;
+        document.querySelectorAll('#sidebarNav .nav-btn, #bottomNav .bottom-nav-btn').forEach(btn => {
+          btn.classList.toggle('active', btn.dataset.view === view);
+        });
+        const titles = {
+          today: 'Today',
+          inventory: 'Inventory',
+          milestones: 'Milestones',
+          trends: 'Timing Trends'
+        };
+        document.getElementById('viewTitle').textContent = titles[view] || 'MedTrack';
+        renderView();
+      }
+
+      document.querySelectorAll('#sidebarNav .nav-btn, #bottomNav .bottom-nav-btn').forEach(btn => {
+        btn.addEventListener('click', () => switchView(btn.dataset.view));
+      });
+
+      function updateResponsiveControls() {
+        const isMobile = window.innerWidth <= 860;
+        document.getElementById('mobileSettingsBtn').style.display = isMobile ? 'inline-flex' : 'none';
+      }
+      window.addEventListener('resize', updateResponsiveControls);
+
+      /* ============================================================
+         RENDER: SAMPLE BANNER & BADGES
+         ============================================================ */
+      function renderChrome() {
+        const todayDt = new Date();
+        document.getElementById('todayFormatted').textContent = todayDt.toLocaleDateString(undefined, {
+          weekday: 'long', day: 'numeric', month: 'long', year: 'numeric'
+        });
+
+        const lowCount = state.medicines.filter(m => getMedStockStatus(m) !== 'healthy').length;
+        const badge = document.getElementById('navLowStockBadge');
+        if (lowCount > 0) {
+          badge.textContent = String(lowCount);
+          badge.style.display = 'inline-block';
+        } else {
+          badge.style.display = 'none';
+        }
+
+        const bannerHost = document.getElementById('sampleBannerHost');
+        if (state.meta && state.meta.isSampleData && !state.meta.bannerDismissed) {
+          bannerHost.innerHTML = `
+            <div class="sample-banner">
+              <div class="sample-banner-left">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
+                <span><strong>Sample data loaded</strong> so you can explore trends & runway alerts right away.</span>
+              </div>
+              <div class="sample-banner-actions">
+                <button class="btn btn-secondary btn-sm" id="bannerSettingsBtn">Start Fresh</button>
+                <button class="btn btn-ghost btn-sm" id="bannerDismissBtn" title="Dismiss banner">Dismiss</button>
+              </div>
+            </div>
+          `;
+          document.getElementById('bannerSettingsBtn').addEventListener('click', openSettingsModal);
+          document.getElementById('bannerDismissBtn').addEventListener('click', () => {
+            state.meta.bannerDismissed = true;
+            saveState();
+            renderChrome();
+          });
+        } else {
+          bannerHost.innerHTML = '';
+        }
+      }
+
+      /* ============================================================
+         VIEW 1: TODAY
+         ============================================================ */
+      function renderTodayView() {
+        const host = document.getElementById('viewHost');
+        const today = todayStr();
+        const win = state.settings.onTimeWindowMinutes || 30;
+
+        // Gather scheduled doses for today
+        const scheduledItems = [];
+        state.medicines.forEach(med => {
+          if (!isMedScheduledOnDate(med, today)) return;
+          (med.times || []).slice().sort().forEach(slot => {
+            const log = state.doseLogs.find(
+              l => l.medicineId === med.id && l.date === today && l.scheduledTime === slot
+            );
+            scheduledItems.push({ med, slot, log });
+          });
+        });
+        scheduledItems.sort((a, b) => a.slot.localeCompare(b.slot));
+
+        const doneCount = scheduledItems.filter(i => !!i.log).length;
+        const totalToday = scheduledItems.length;
+
+        const lowMeds = state.medicines.filter(m => getMedStockStatus(m) !== 'healthy');
+        const expiringMeds = state.medicines.filter(m => {
+          const ex = getExpiryStatus(m.expiryDate);
+          return ex && ex.status !== 'ok';
+        });
+
+        // Next milestone readiness
+        const upcomingMs = state.milestones
+          .filter(ms => ms.date >= today)
+          .sort((a, b) => a.date.localeCompare(b.date))[0];
+        let msKpiVal = 'No milestones';
+        let msKpiSub = 'Add a target date';
+        let msKpiColor = 'var(--text)';
+        if (upcomingMs) {
+          const sum = getMilestoneSummary(upcomingMs.date, true);
+          const dAway = daysBetween(today, upcomingMs.date);
+          if (sum.shortCount === 0) {
+            msKpiVal = 'All Covered';
+            msKpiColor = 'var(--emerald)';
+          } else {
+            msKpiVal = `${sum.shortCount} Short`;
+            msKpiColor = 'var(--rose)';
+          }
+          msKpiSub = `${upcomingMs.name} (${dAway}d)`;
+        }
+
+        // Avg variance last 7 days
+        const cutoff7 = addDays(today, -6);
+        const recentScheduledLogs = state.doseLogs.filter(l => l.date >= cutoff7 && l.scheduledTime && l.varianceMinutes !== null);
+        let avgVarStr = '—';
+        let onTimePctStr = 'No recent logs';
+        if (recentScheduledLogs.length > 0) {
+          const avgV = Math.round(recentScheduledLogs.reduce((a, b) => a + b.varianceMinutes, 0) / recentScheduledLogs.length);
+          avgVarStr = formatVariance(avgV);
+          const onTimeCnt = recentScheduledLogs.filter(l => Math.abs(l.varianceMinutes) <= win).length;
+          onTimePctStr = `${Math.round((onTimeCnt / recentScheduledLogs.length) * 100)}% on-time (7d)`;
+        }
+
+        // Group into time of day
+        const groups = [
+          { key: 'morning', label: 'Morning', icon: '☀️', test: m => m < 720, items: [] },
+          { key: 'afternoon', label: 'Afternoon', icon: '🌤️', test: m => m >= 720 && m < 1020, items: [] },
+          { key: 'evening', label: 'Evening', icon: '🌆', test: m => m >= 1020 && m < 1260, items: [] },
+          { key: 'night', label: 'Night', icon: '🌙', test: m => m >= 1260, items: [] }
+        ];
+        scheduledItems.forEach(item => {
+          const mins = timeToMinutes(item.slot);
+          const g = groups.find(gr => gr.test(mins));
+          if (g) g.items.push(item);
+        });
+
+        // Ad-hoc doses today
+        const adhocToday = state.doseLogs.filter(l => l.date === today && !l.scheduledTime);
+
+        const attentionMap = new Map();
+        lowMeds.forEach(m => {
+          const { daysLeft } = getEstimatedRunOut(m);
+          attentionMap.set(m.id, { med: m, reason: `${m.stock} left (~${daysLeft}d)`, type: getMedStockStatus(m) === 'critical' ? 'rose' : 'amber' });
+        });
+        expiringMeds.forEach(m => {
+          const ex = getExpiryStatus(m.expiryDate);
+          if (attentionMap.has(m.id)) {
+            attentionMap.get(m.id).reason += ` · ${ex.label}`;
+          } else {
+            attentionMap.set(m.id, { med: m, reason: ex.label, type: ex.status === 'expired' ? 'rose' : 'amber' });
+          }
+        });
+        const attentionList = Array.from(attentionMap.values());
+
+        host.innerHTML = `
+          <div class="kpi-grid">
+            <div class="kpi-card">
+              <div class="kpi-label">Doses Done Today</div>
+              <div class="kpi-value tabular">${doneCount} / ${totalToday}</div>
+              <div class="kpi-sub">${totalToday === 0 ? 'Nothing scheduled' : (doneCount === totalToday ? 'All done for today!' : `${totalToday - doneCount} remaining`)}</div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-label">Low Stock Alerts</div>
+              <div class="kpi-value tabular" style="color:${lowMeds.length > 0 ? 'var(--amber)' : 'var(--emerald)'}">${lowMeds.length}</div>
+              <div class="kpi-sub">Threshold: ≤${state.settings.lowStockDaysThreshold} days</div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-label">Next Milestone</div>
+              <div class="kpi-value" style="color:${msKpiColor}; font-size:19px;">${escapeHtml(msKpiVal)}</div>
+              <div class="kpi-sub">${escapeHtml(msKpiSub)}</div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-label">Avg Timing Drift</div>
+              <div class="kpi-value tabular">${avgVarStr}</div>
+              <div class="kpi-sub">${onTimePctStr}</div>
+            </div>
+          </div>
+
+          <div class="today-layout">
+            <div>
+              ${scheduledItems.length === 0 ? `
+                <div class="card empty-state">
+                  <h4>No doses scheduled today</h4>
+                  <p>Add a medicine or log an extra ad-hoc dose anytime.</p>
+                  <button class="btn btn-primary btn-sm" id="emptyTodayAddMed">+ Add Medicine</button>
+                </div>
+              ` : groups.filter(g => g.items.length > 0).map(g => `
+                <div class="time-group">
+                  <div class="time-group-header">
+                    <div class="time-group-title">${g.label}</div>
+                    <span class="badge badge-slate tabular">${g.items.filter(x => x.log).length}/${g.items.length}</span>
+                  </div>
+                  <div class="dose-list">
+                    ${g.items.map(({ med, slot, log }) => {
+                      const stockStatus = getMedStockStatus(med);
+                      const isTaken = !!log;
+                      const isLate = isTaken && log.varianceMinutes !== null && Math.abs(log.varianceMinutes) > win;
+                      const cardClass = isTaken ? (isLate ? 'dose-card taken-late' : 'dose-card taken') : 'dose-card';
+
+                      return `
+                        <div class="${cardClass}">
+                          <div class="dose-left">
+                            <span class="med-dot" style="background:${med.color}"></span>
+                            <div class="dose-info">
+                              <div class="dose-name">
+                                ${escapeHtml(med.name)}
+                                ${med.strength ? `<span class="badge badge-slate">${escapeHtml(med.strength)}</span>` : ''}
+                              </div>
+                              <div class="dose-meta tabular">
+                                <span><strong>${formatTime12(slot)}</strong></span>
+                                <span>•</span>
+                                <span>${med.doseQty} ${pluralizeForm(med.form, med.doseQty)}</span>
+                                <span>•</span>
+                                <span style="color:${stockStatus === 'critical' ? 'var(--rose)' : (stockStatus === 'low' ? 'var(--amber)' : 'var(--text-muted)')}">
+                                  ${med.stock} left
+                                </span>
+                                ${med.notes ? `<span>• ${escapeHtml(med.notes)}</span>` : ''}
+                              </div>
+                            </div>
+                          </div>
+                          <div class="dose-actions">
+                            ${isTaken ? `
+                              <span class="badge ${isLate ? 'badge-amber' : 'badge-emerald'} tabular">
+                                Taken ${formatTime12(log.actualTime)} · ${Math.abs(log.varianceMinutes) <= win ? 'On time' : formatVariance(log.varianceMinutes)}
+                              </span>
+                              <button class="btn-icon" title="Edit time" data-edit-log="${log.id}">
+                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+                              </button>
+                              <button class="btn-icon" title="Undo / Delete" data-del-log="${log.id}">
+                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg>
+                              </button>
+                            ` : `
+                              <button class="btn btn-primary btn-sm" data-take-now="${med.id}" data-slot="${slot}">Mark Taken Now</button>
+                              <button class="btn-icon" title="Pick exact time" data-pick-time="${med.id}" data-slot="${slot}">
+                                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+                              </button>
+                            `}
+                          </div>
+                        </div>
+                      `;
+                    }).join('')}
+                  </div>
+                </div>
+              `).join('')}
+
+              ${adhocToday.length > 0 ? `
+                <div class="time-group">
+                  <div class="time-group-header">
+                    <div class="time-group-title">Extra / Ad-hoc Today</div>
+                  </div>
+                  <div class="dose-list">
+                    ${adhocToday.map(log => {
+                      const med = state.medicines.find(m => m.id === log.medicineId);
+                      return `
+                        <div class="dose-card">
+                          <div class="dose-left">
+                            <span class="med-dot" style="background:${med ? med.color : '#64748B'}"></span>
+                            <div class="dose-info">
+                              <div class="dose-name">${escapeHtml(med ? med.name : 'Unknown')} <span class="badge badge-blue">Ad-hoc</span></div>
+                              <div class="dose-meta tabular">Taken ${formatTime12(log.actualTime)} • Qty ${log.qty}${log.note ? ` • ${escapeHtml(log.note)}` : ''}</div>
+                            </div>
+                          </div>
+                          <div class="dose-actions">
+                            <button class="btn-icon" title="Edit" data-edit-log="${log.id}">
+                              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+                            </button>
+                            <button class="btn-icon" title="Delete" data-del-log="${log.id}">
+                              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg>
+                            </button>
+                          </div>
+                        </div>
+                      `;
+                    }).join('')}
+                  </div>
+                </div>
+              ` : ''}
+            </div>
+
+            <!-- Right Column: Attention Needed & Quick Action -->
+            <div style="display:flex; flex-direction:column; gap:14px;">
+              <div class="card">
+                <h3 style="font-size:14.5px; font-weight:700; margin-bottom:10px;">Attention Needed</h3>
+                ${attentionList.length === 0 ? `
+                  <div style="font-size:13px; color:var(--emerald); display:flex; align-items:center; gap:6px;">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+                    All medicines have healthy stock & expiry dates.
+                  </div>
+                ` : attentionList.map(item => `
+                  <div class="attention-item">
+                    <div style="min-width:0;">
+                      <div style="font-weight:600; font-size:13px; display:flex; align-items:center; gap:6px;">
+                        <span class="med-dot" style="background:${item.med.color}; width:8px; height:8px;"></span>
+                        <span style="white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${escapeHtml(item.med.name)}</span>
+                      </div>
+                      <div style="font-size:12px; color:${item.type === 'rose' ? 'var(--rose)' : 'var(--amber)'}; margin-top:2px;">
+                        ${escapeHtml(item.reason)}
+                      </div>
+                    </div>
+                    <button class="btn btn-secondary btn-sm" data-refill="${item.med.id}">+ Refill</button>
+                  </div>
+                `).join('')}
+              </div>
+
+              <div class="card" style="background:var(--surface-subtle);">
+                <h3 style="font-size:14px; font-weight:700; margin-bottom:6px;">Extra / Ad-hoc Dose</h3>
+                <p style="font-size:12.5px; color:var(--text-muted); margin-bottom:12px;">Need to log an unscheduled or past dose?</p>
+                <button class="btn btn-secondary" style="width:100%;" id="todayLogExtraBtn">+ Log Dose</button>
+              </div>
+            </div>
+          </div>
+        `;
+
+        // Bind events
+        const emptyBtn = document.getElementById('emptyTodayAddMed');
+        if (emptyBtn) emptyBtn.addEventListener('click', () => openMedicineModal(null));
+        document.getElementById('todayLogExtraBtn').addEventListener('click', () => openLogDoseModal({ date: today, isAdhoc: true }));
+
+        host.querySelectorAll('[data-take-now]').forEach(btn => {
+          btn.addEventListener('click', () => logDoseNow(btn.dataset.takeNow, btn.dataset.slot));
+        });
+        host.querySelectorAll('[data-pick-time]').forEach(btn => {
+          btn.addEventListener('click', () => openLogDoseModal({
+            medicineId: btn.dataset.pickTime,
+            scheduledTime: btn.dataset.slot,
+            date: today
+          }));
+        });
+        host.querySelectorAll('[data-edit-log]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const log = state.doseLogs.find(l => l.id === btn.dataset.editLog);
+            if (log) openLogDoseModal({ existingLog: log });
+          });
+        });
+        host.querySelectorAll('[data-del-log]').forEach(btn => {
+          btn.addEventListener('click', () => deleteDoseLog(btn.dataset.delLog));
+        });
+        host.querySelectorAll('[data-refill]').forEach(btn => {
+          btn.addEventListener('click', () => openRefillModal(btn.dataset.refill));
+        });
+      }
+
+      /* ============================================================
+         VIEW 2: INVENTORY
+         ============================================================ */
+      function renderInventoryView() {
+        const host = document.getElementById('viewHost');
+        const q = ui.invSearch.trim().toLowerCase();
+
+        const filtered = state.medicines.filter(med => {
+          if (q && !med.name.toLowerCase().includes(q) && !(med.strength || '').toLowerCase().includes(q)) {
+            return false;
+          }
+          const st = getMedStockStatus(med);
+          const ex = getExpiryStatus(med.expiryDate);
+          if (ui.invFilter === 'low') return st === 'low' || st === 'critical';
+          if (ui.invFilter === 'expiring') return ex && (ex.status === 'soon' || ex.status === 'expired');
+          if (ui.invFilter === 'healthy') return st === 'healthy';
+          return true;
+        });
+
+        host.innerHTML = `
+          <div class="toolbar">
+            <div class="search-wrap">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+              <input class="input" id="invSearchInput" type="search" placeholder="Search medicines..." value="${escapeHtml(ui.invSearch)}">
+            </div>
+            <div class="chip-group">
+              ${[
+                ['all', 'All'],
+                ['low', 'Low Stock'],
+                ['expiring', 'Expiring Soon'],
+                ['healthy', 'Healthy']
+              ].map(([k, lbl]) => `
+                <button class="chip ${ui.invFilter === k ? 'active' : ''}" data-inv-filter="${k}">${lbl}</button>
+              `).join('')}
+            </div>
+          </div>
+
+          ${filtered.length === 0 ? `
+            <div class="card empty-state">
+              <h4>No medicines found</h4>
+              <p>${state.medicines.length === 0 ? 'Add your first medicine to track inventory and daily doses.' : 'Try changing your search or filter.'}</p>
+              <button class="btn btn-primary btn-sm" id="invEmptyAdd">+ Add Medicine</button>
+            </div>
+          ` : `
+            <div class="inv-grid">
+              ${filtered.map(med => {
+                const avg = getAvgDailyUsage(med);
+                const { daysLeft, runOutDate } = getEstimatedRunOut(med);
+                const st = getMedStockStatus(med);
+                const ex = getExpiryStatus(med.expiryDate);
+                const maxBarDays = Math.max(30, (state.settings.lowStockDaysThreshold || 7) * 3);
+                const pct = daysLeft === Infinity ? 100 : Math.min(100, Math.max(4, Math.round((daysLeft / maxBarDays) * 100)));
+                const barColor = st === 'critical' ? 'var(--rose)' : (st === 'low' ? 'var(--amber)' : 'var(--emerald)');
+                const badgeCls = st === 'critical' ? 'badge-rose' : (st === 'low' ? 'badge-amber' : 'badge-emerald');
+                const badgeText = st === 'critical' ? 'Critical' : (st === 'low' ? 'Low Stock' : 'Healthy');
+
+                return `
+                  <div class="inv-card">
+                    <div class="inv-accent-bar" style="background:${med.color}"></div>
+                    <div class="inv-card-body">
+                      <div class="inv-header">
+                        <div>
+                          <div class="inv-title">${escapeHtml(med.name)}</div>
+                          <div class="inv-sub">${escapeHtml(med.strength || '')}${med.strength ? ' · ' : ''}${escapeHtml(med.form)}</div>
+                        </div>
+                        <span class="badge ${badgeCls}">${badgeText}</span>
+                      </div>
+
+                      <div style="font-size:12.5px; color:var(--text-secondary);">
+                        ${escapeHtml(getScheduleSummary(med))}
+                      </div>
+
+                      <div>
+                        <div style="display:flex; justify-content:space-between; font-size:12.5px; margin-bottom:5px;">
+                          <span class="tabular"><strong>${med.stock}</strong> ${pluralizeForm(med.form, med.stock)} left</span>
+                          <span class="tabular" style="color:var(--text-muted);">${daysLeft === Infinity ? 'No schedule' : `~${daysLeft} days`}</span>
+                        </div>
+                        <div class="progress-track">
+                          <div class="progress-fill" style="width:${pct}%; background:${barColor};"></div>
+                        </div>
+                      </div>
+
+                      <div class="inv-stats tabular">
+                        <div>
+                          <span class="inv-stat-label">Daily Avg Usage</span>
+                          <span class="inv-stat-val">${avg.toFixed(avg % 1 === 0 ? 0 : 1)} / day</span>
+                        </div>
+                        <div>
+                          <span class="inv-stat-label">Est. Run-Out</span>
+                          <span class="inv-stat-val">${runOutDate ? formatDateShort(runOutDate) : '—'}</span>
+                        </div>
+                      </div>
+
+                      <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+                        ${ex ? `<span class="badge ${ex.status === 'expired' ? 'badge-rose' : (ex.status === 'soon' ? 'badge-amber' : 'badge-slate')}">${escapeHtml(ex.label)}</span>` : ''}
+                        ${med.packSize ? `<span class="badge badge-slate">Pack of ${med.packSize}</span>` : ''}
+                      </div>
+                    </div>
+                    <div class="inv-card-footer">
+                      <button class="btn btn-primary btn-sm" data-refill="${med.id}">+ Refill / Adjust</button>
+                      <div style="display:flex; gap:6px;">
+                        <button class="btn-icon" title="Edit medicine" data-edit-med="${med.id}">
+                          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+                        </button>
+                        <button class="btn-icon" title="Delete medicine" data-del-med="${med.id}">
+                          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg>
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          `}
+        `;
+
+        const sInput = document.getElementById('invSearchInput');
+        sInput.addEventListener('input', (e) => {
+          ui.invSearch = e.target.value;
+          const pos = e.target.selectionStart;
+          renderInventoryView();
+          const newInput = document.getElementById('invSearchInput');
+          if (newInput) {
+            newInput.focus();
+            newInput.setSelectionRange(pos, pos);
+          }
+        });
+
+        host.querySelectorAll('[data-inv-filter]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            ui.invFilter = btn.dataset.invFilter;
+            renderInventoryView();
+          });
+        });
+        const emptyAdd = document.getElementById('invEmptyAdd');
+        if (emptyAdd) emptyAdd.addEventListener('click', () => openMedicineModal(null));
+        host.querySelectorAll('[data-refill]').forEach(btn => {
+          btn.addEventListener('click', () => openRefillModal(btn.dataset.refill));
+        });
+        host.querySelectorAll('[data-edit-med]').forEach(btn => {
+          btn.addEventListener('click', () => openMedicineModal(btn.dataset.editMed));
+        });
+        host.querySelectorAll('[data-del-med]').forEach(btn => {
+          btn.addEventListener('click', () => openDeleteMedConfirm(btn.dataset.delMed));
+        });
+      }
+
+      /* ============================================================
+         VIEW 3: MILESTONES (RUNWAY CHECKER)
+         ============================================================ */
+      function renderMilestonesView() {
+        const host = document.getElementById('viewHost');
+        const today = todayStr();
+
+        if (!ui.msTargetDate) {
+          const first = state.milestones.filter(m => m.date >= today).sort((a, b) => a.date.localeCompare(b.date))[0];
+          ui.msTargetDate = first ? first.date : addDays(today, 30);
+          ui.msSelectedId = first ? first.id : null;
+        }
+
+        const selectedMs = ui.msSelectedId ? state.milestones.find(m => m.id === ui.msSelectedId) : null;
+        const targetDate = ui.msTargetDate;
+        const daysAway = daysBetween(today, targetDate);
+        const summary = getMilestoneSummary(targetDate, ui.msIncludeTodayUntaken);
+
+        // Scale for runway timeline bars
+        const maxDaysRunway = Math.max(
+          daysAway + 10,
+          ...summary.rows.map(r => (r.daysLeft === Infinity ? 0 : r.daysLeft)),
+          14
+        );
+        const markerPct = Math.max(0, Math.min(100, (Math.max(0, daysAway) / maxDaysRunway) * 100));
+
+        host.innerHTML = `
+          <div class="card" style="margin-bottom:18px;">
+            <div style="display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; margin-bottom:12px;">
+              <div>
+                <h3 style="font-size:15px; font-weight:700;">Target Date Checker</h3>
+                <p style="font-size:12.5px; color:var(--text-muted);">Check whether current stock lasts until any date or saved milestone.</p>
+              </div>
+              <button class="btn btn-primary btn-sm" id="addMilestoneBtn">+ Add Milestone</button>
+            </div>
+            <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+              <input class="input tabular" type="date" id="msDatePicker" value="${targetDate}" min="${today}" style="max-width:190px;">
+              <div class="chip-group">
+                <button class="chip" data-ms-preset="7">+7d</button>
+                <button class="chip" data-ms-preset="14">+14d</button>
+                <button class="chip" data-ms-preset="30">+30d</button>
+                <button class="chip" data-ms-preset="60">+60d</button>
+                <button class="chip" data-ms-preset="eom">End of Month</button>
+              </div>
+              <label style="display:flex; align-items:center; gap:6px; font-size:12.5px; color:var(--text-secondary); margin-left:auto; cursor:pointer;">
+                <input type="checkbox" id="msIncludeTodayChk" ${ui.msIncludeTodayUntaken ? 'checked' : ''}>
+                Include remaining untaken doses for today
+              </label>
+            </div>
+          </div>
+
+          ${state.milestones.length > 0 ? `
+            <div class="milestone-cards-grid">
+              ${state.milestones.slice().sort((a, b) => a.date.localeCompare(b.date)).map(ms => {
+                const s = getMilestoneSummary(ms.date, ui.msIncludeTodayUntaken);
+                const d = daysBetween(today, ms.date);
+                const isActive = ui.msSelectedId === ms.id;
+                return `
+                  <div class="ms-card ${isActive ? 'active' : ''}" data-select-ms="${ms.id}">
+                    <div style="display:flex; align-items:flex-start; justify-content:space-between; gap:8px;">
+                      <div style="font-weight:700; font-size:14px;">${escapeHtml(ms.name)}</div>
+                      <span class="badge ${s.shortCount === 0 ? 'badge-emerald' : 'badge-rose'}">
+                        ${s.shortCount === 0 ? 'All Covered' : `${s.shortCount} Short`}
+                      </span>
+                    </div>
+                    <div class="tabular" style="font-size:12.5px; color:var(--text-secondary);">
+                      ${formatDatePretty(ms.date)} · ${d === 0 ? 'Today' : (d > 0 ? `${d} days away` : `${Math.abs(d)}d ago`)}
+                    </div>
+                    ${ms.note ? `<div style="font-size:12px; color:var(--text-muted);">${escapeHtml(ms.note)}</div>` : ''}
+                    <div style="display:flex; gap:6px; margin-top:4px;">
+                      <button class="btn btn-ghost btn-sm" style="padding:3px 7px;" data-edit-ms="${ms.id}">Edit</button>
+                      <button class="btn btn-ghost btn-sm" style="padding:3px 7px; color:var(--rose);" data-del-ms="${ms.id}">Delete</button>
+                    </div>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          ` : ''}
+
+          <div class="ms-summary-banner ${summary.shortCount === 0 ? 'ok' : 'warn'}">
+            <div>
+              <div style="font-weight:700; font-size:14.5px;">
+                ${selectedMs ? escapeHtml(selectedMs.name) : 'Custom Target Date'} (${formatDatePretty(targetDate)} · ${daysAway >= 0 ? `${daysAway} days away` : 'Past date'})
+              </div>
+              <div style="font-size:13px; margin-top:2px;">
+                ${summary.total === 0
+                  ? 'Add medicines to see runway coverage.'
+                  : `${summary.covered} of ${summary.total} medicines have enough stock${summary.shortCount > 0 ? `; ${summary.shortCount} need refill before this date.` : ' to cover this date!'}`}
+              </div>
+            </div>
+            ${summary.shortCount > 0 ? `
+              <button class="btn btn-secondary btn-sm" id="copyChecklistBtn">Copy Refill Checklist</button>
+            ` : ''}
+          </div>
+
+          <div class="card" style="margin-bottom:18px;">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; flex-wrap:wrap; gap:8px;">
+              <div>
+                <h3 style="font-size:14.5px; font-weight:700;">Runway Timeline</h3>
+                <p style="font-size:12px; color:var(--text-muted);">Dashed line marks <strong>${formatDateShort(targetDate)}</strong> (${daysAway}d from today)</p>
+              </div>
+            </div>
+            <div class="runway-wrap">
+              ${summary.rows.map(r => {
+                const barDays = r.daysLeft === Infinity ? maxDaysRunway : Math.max(0, r.daysLeft);
+                const pct = Math.min(100, (barDays / maxDaysRunway) * 100);
+                const barColor = r.status === 'short' ? 'var(--rose)' : (r.status === 'tight' ? 'var(--amber)' : 'var(--emerald)');
+                return `
+                  <div class="runway-row">
+                    <div style="font-weight:600; font-size:12.5px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">
+                      ${escapeHtml(r.med.name)}
+                    </div>
+                    <div class="runway-track">
+                      <div class="runway-bar" style="width:${pct}%; background:${barColor}; opacity:0.88;"></div>
+                      <div class="runway-marker" style="left:${markerPct}%;" title="Target Date: ${formatDatePretty(targetDate)}"></div>
+                    </div>
+                    <div class="tabular" style="text-align:right; font-weight:600; font-size:12px; color:${barColor};">
+                      ${r.daysLeft === Infinity ? '∞' : `${r.daysLeft}d left`}
+                    </div>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          </div>
+
+          <div class="card" style="padding:0; overflow:hidden;">
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Medicine</th>
+                    <th>Stock</th>
+                    <th>Needed</th>
+                    <th>Balance / Buffer</th>
+                    <th>Status</th>
+                    <th>Suggested Action</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  ${summary.rows.length === 0 ? `
+                    <tr><td colspan="6" style="text-align:center; padding:24px; color:var(--text-muted);">No medicines added yet.</td></tr>
+                  ` : summary.rows.map(r => {
+                    const unit = pluralizeForm(r.med.form, Math.abs(r.diff));
+                    return `
+                      <tr>
+                        <td>
+                          <div style="font-weight:600; display:flex; align-items:center; gap:7px;">
+                            <span class="med-dot" style="background:${r.med.color}; width:9px; height:9px;"></span>
+                            ${escapeHtml(r.med.name)}
+                          </div>
+                          <div style="font-size:11.5px; color:var(--text-muted);">${escapeHtml(getScheduleSummary(r.med))}</div>
+                        </td>
+                        <td class="tabular"><strong>${r.stock}</strong> ${pluralizeForm(r.med.form, r.stock)}</td>
+                        <td class="tabular">
+                          ${r.unitsNeeded} ${pluralizeForm(r.med.form, r.unitsNeeded)}
+                          <div style="font-size:11px; color:var(--text-muted);">${r.dosesNeeded} doses</div>
+                        </td>
+                        <td class="tabular" style="color:${r.diff < 0 ? 'var(--rose)' : 'var(--emerald)'}; font-weight:600;">
+                          ${r.diff >= 0 ? `+${r.diff} ${unit}` : `${r.diff} ${unit}`}
+                          <div style="font-size:11px; font-weight:400; color:var(--text-muted);">
+                            ${r.diff >= 0 ? `+${Math.max(0, r.bufferDays)}d buffer` : `${Math.abs(r.bufferDays)}d short`}
+                          </div>
+                        </td>
+                        <td>
+                          ${r.status === 'enough' ? '<span class="badge badge-emerald">Enough</span>' :
+                            r.status === 'tight' ? '<span class="badge badge-amber">Exact / Tight</span>' :
+                            '<span class="badge badge-rose">Shortfall</span>'}
+                        </td>
+                        <td>
+                          ${r.status === 'short' ? `
+                            <div style="font-size:12.5px; font-weight:600; color:var(--text);">
+                              Buy ${r.refillUnits} ${pluralizeForm(r.med.form, r.refillUnits)}${r.refillPacks > 0 ? ` (${r.refillPacks} pack${r.refillPacks > 1 ? 's' : ''} of ${r.med.packSize})` : ''}
+                            </div>
+                            <div style="font-size:11px; color:var(--text-muted);">Runs out ${r.runOutDate ? formatDateShort(r.runOutDate) : 'soon'}</div>
+                          ` : `<span style="font-size:12px; color:var(--text-muted);">Runs out ${r.runOutDate ? formatDateShort(r.runOutDate) : '—'}</span>`}
+                        </td>
+                      </tr>
+                    `;
+                  }).join('')}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        `;
+
+        document.getElementById('addMilestoneBtn').addEventListener('click', () => openMilestoneModal(null));
+        document.getElementById('msDatePicker').addEventListener('change', (e) => {
+          if (e.target.value) {
+            ui.msTargetDate = e.target.value;
+            ui.msSelectedId = null;
+            renderMilestonesView();
+          }
+        });
+        document.getElementById('msIncludeTodayChk').addEventListener('change', (e) => {
+          ui.msIncludeTodayUntaken = e.target.checked;
+          renderMilestonesView();
+        });
+        host.querySelectorAll('[data-ms-preset]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const p = btn.dataset.msPreset;
+            ui.msTargetDate = p === 'eom' ? endOfMonthStr(today) : addDays(today, parseInt(p, 10));
+            ui.msSelectedId = null;
+            renderMilestonesView();
+          });
+        });
+        host.querySelectorAll('[data-select-ms]').forEach(card => {
+          card.addEventListener('click', (e) => {
+            if (e.target.closest('[data-edit-ms]') || e.target.closest('[data-del-ms]')) return;
+            const ms = state.milestones.find(m => m.id === card.dataset.selectMs);
+            if (ms) {
+              ui.msSelectedId = ms.id;
+              ui.msTargetDate = ms.date;
+              renderMilestonesView();
+            }
+          });
+        });
+        host.querySelectorAll('[data-edit-ms]').forEach(btn => {
+          btn.addEventListener('click', () => openMilestoneModal(btn.dataset.editMs));
+        });
+        host.querySelectorAll('[data-del-ms]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            state.milestones = state.milestones.filter(m => m.id !== btn.dataset.delMs);
+            if (ui.msSelectedId === btn.dataset.delMs) ui.msSelectedId = null;
+            saveState();
+            renderAll();
+            showToast('Milestone deleted');
+          });
+        });
+        const copyBtn = document.getElementById('copyChecklistBtn');
+        if (copyBtn) {
+          copyBtn.addEventListener('click', () => {
+            const lines = [`MedTrack Refill Checklist (for ${formatDatePretty(targetDate)}):`];
+            summary.rows.filter(r => r.status === 'short').forEach(r => {
+              const packNote = r.refillPacks > 0 ? ` (${r.refillPacks} pack${r.refillPacks > 1 ? 's' : ''} of ${r.med.packSize})` : '';
+              lines.push(`- ${r.med.name}: Buy ${r.refillUnits} ${pluralizeForm(r.med.form, r.refillUnits)}${packNote}`);
+            });
+            const ta = document.createElement('textarea');
+            ta.value = lines.join('\n');
+            document.body.appendChild(ta);
+            ta.select();
+            document.execCommand('copy');
+            document.body.removeChild(ta);
+            showToast('Refill checklist copied to clipboard!');
+          });
+        }
+      }
+
+      /* ============================================================
+         VIEW 4: TIMING TRENDS & LOG HISTORY
+         ============================================================ */
+      function renderTrendsView() {
+        const host = document.getElementById('viewHost');
+        const today = todayStr();
+        const win = state.settings.onTimeWindowMinutes || 30;
+
+        // Validate selected med & slot
+        const selectedMed = ui.trendMedId === 'all' ? null : state.medicines.find(m => m.id === ui.trendMedId);
+        if (ui.trendMedId !== 'all' && !selectedMed) {
+          ui.trendMedId = 'all';
+          ui.trendSlot = 'all';
+        }
+        const slotsForMed = selectedMed ? (selectedMed.times || []).slice().sort() : [];
+        if (selectedMed && slotsForMed.length === 1) {
+          ui.trendSlot = slotsForMed[0];
+        } else if (ui.trendSlot !== 'all' && !slotsForMed.includes(ui.trendSlot)) {
+          ui.trendSlot = 'all';
+        }
+
+        // Date range
+        let startDate = today;
+        if (ui.trendRange > 0) {
+          startDate = addDays(today, -(ui.trendRange - 1));
+        } else {
+          const allDates = state.doseLogs.map(l => l.date).sort();
+          startDate = allDates.length > 0 ? allDates[0] : addDays(today, -13);
+        }
+        const numDays = Math.max(1, daysBetween(startDate, today) + 1);
+        const dateList = Array.from({ length: numDays }, (_, i) => addDays(startDate, i));
+
+        // Filter logs
+        const filteredLogs = state.doseLogs.filter(l => {
+          if (l.date < startDate || l.date > today) return false;
+          if (ui.trendMedId !== 'all' && l.medicineId !== ui.trendMedId) return false;
+          if (ui.trendSlot !== 'all' && l.scheduledTime !== ui.trendSlot) return false;
+          return true;
+        });
+
+        const scheduledLogs = filteredLogs.filter(l => l.scheduledTime && l.varianceMinutes !== null);
+
+        // Expected scheduled doses in range
+        let expectedCount = 0;
+        const targetMeds = selectedMed ? [selectedMed] : state.medicines;
+        dateList.forEach(dStr => {
+          targetMeds.forEach(m => {
+            if (!isMedScheduledOnDate(m, dStr)) return;
+            (m.times || []).forEach(slot => {
+              if (ui.trendSlot !== 'all' && slot !== ui.trendSlot) return;
+              expectedCount++;
+            });
+          });
+        });
+
+        // KPIs
+        let kpiTimeLabel = 'Avg Variance';
+        let kpiTimeVal = '—';
+        if (selectedMed && ui.trendSlot !== 'all' && scheduledLogs.length > 0) {
+          kpiTimeLabel = 'Average Time Taken';
+          const avgMins = scheduledLogs.reduce((a, l) => a + timeToMinutes(l.actualTime), 0) / scheduledLogs.length;
+          kpiTimeVal = formatTime12(minutesToTime(avgMins));
+        } else if (scheduledLogs.length > 0) {
+          const avgV = Math.round(scheduledLogs.reduce((a, l) => a + l.varianceMinutes, 0) / scheduledLogs.length);
+          kpiTimeVal = formatVariance(avgV);
+        }
+
+        const onTimeRate = scheduledLogs.length > 0
+          ? `${Math.round((scheduledLogs.filter(l => Math.abs(l.varianceMinutes) <= win).length / scheduledLogs.length) * 100)}%`
+          : '—';
+
+        let stdDevStr = '—';
+        if (scheduledLogs.length > 1) {
+          const mean = scheduledLogs.reduce((a, l) => a + l.varianceMinutes, 0) / scheduledLogs.length;
+          const variance = scheduledLogs.reduce((a, l) => a + Math.pow(l.varianceMinutes - mean, 2), 0) / scheduledLogs.length;
+          stdDevStr = `±${Math.round(Math.sqrt(variance))} min`;
+        }
+
+        const adherenceRate = expectedCount > 0
+          ? `${Math.min(100, Math.round((scheduledLogs.length / expectedCount) * 100))}%`
+          : '—';
+
+        // Build chart SVGs
+        const timeChartSvg = buildTimeTrendSVG(dateList, scheduledLogs, selectedMed, ui.trendSlot, win);
+        const varianceChartSvg = buildVarianceBarSVG(dateList, scheduledLogs, win);
+
+        // History table rows
+        const qLog = ui.logSearch.trim().toLowerCase();
+        const historyLogs = filteredLogs
+          .filter(l => {
+            if (!qLog) return true;
+            const m = state.medicines.find(x => x.id === l.medicineId);
+            return (m && m.name.toLowerCase().includes(qLog)) || (l.note || '').toLowerCase().includes(qLog) || l.date.includes(qLog);
+          })
+          .slice()
+          .sort((a, b) => (b.date + b.actualTime).localeCompare(a.date + a.actualTime));
+
+        host.innerHTML = `
+          <div class="toolbar">
+            <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+              <select class="select" id="trendMedSelect" style="width:auto; min-width:170px;">
+                <option value="all" ${ui.trendMedId === 'all' ? 'selected' : ''}>All Medicines</option>
+                ${state.medicines.map(m => `<option value="${m.id}" ${ui.trendMedId === m.id ? 'selected' : ''}>${escapeHtml(m.name)}</option>`).join('')}
+              </select>
+              ${selectedMed && slotsForMed.length > 1 ? `
+                <select class="select" id="trendSlotSelect" style="width:auto; min-width:130px;">
+                  <option value="all" ${ui.trendSlot === 'all' ? 'selected' : ''}>All Slots</option>
+                  ${slotsForMed.map(s => `<option value="${s}" ${ui.trendSlot === s ? 'selected' : ''}>${formatTime12(s)}</option>`).join('')}
+                </select>
+              ` : ''}
+            </div>
+            <div class="segmented">
+              ${[[7, '7D'], [14, '14D'], [30, '30D'], [0, 'All']].map(([r, lbl]) => `
+                <button class="seg-btn ${ui.trendRange === r ? 'active' : ''}" data-range="${r}">${lbl}</button>
+              `).join('')}
+            </div>
+          </div>
+
+          <div class="kpi-grid">
+            <div class="kpi-card">
+              <div class="kpi-label">${kpiTimeLabel}</div>
+              <div class="kpi-value tabular">${kpiTimeVal}</div>
+              <div class="kpi-sub">${selectedMed && ui.trendSlot !== 'all' ? `Target ${formatTime12(ui.trendSlot)}` : 'Across scheduled doses'}</div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-label">On-Time Rate</div>
+              <div class="kpi-value tabular" style="color:var(--emerald);">${onTimeRate}</div>
+              <div class="kpi-sub">Within ±${win} min window</div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-label">Timing Consistency</div>
+              <div class="kpi-value tabular">${stdDevStr}</div>
+              <div class="kpi-sub">Standard deviation spread</div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-label">Adherence Rate</div>
+              <div class="kpi-value tabular">${adherenceRate}</div>
+              <div class="kpi-sub">${scheduledLogs.length} / ${expectedCount} scheduled</div>
+            </div>
+          </div>
+
+          <div class="charts-grid">
+            <div class="card">
+              <div class="chart-header">
+                <div>
+                  <div class="chart-title">${selectedMed && ui.trendSlot !== 'all' ? `Dose Taking Time — ${escapeHtml(selectedMed.name)} (${formatTime12(ui.trendSlot)})` : 'Dose Taking Time Drift Across Days'}</div>
+                  <div class="chart-sub">${selectedMed && ui.trendSlot !== 'all' ? `Actual time taken vs target ${formatTime12(ui.trendSlot)} with shaded ±${win}m tolerance band` : `Average daily minutes early/late across selected medicines (click a medicine above for exact time-of-day curve)`}</div>
+                </div>
+                <div style="display:flex; gap:10px; font-size:11.5px; color:var(--text-muted); align-items:center;">
+                  <span style="display:inline-flex; align-items:center; gap:4px;"><span style="width:8px; height:8px; border-radius:50%; background:var(--emerald);"></span>On-time</span>
+                  <span style="display:inline-flex; align-items:center; gap:4px;"><span style="width:8px; height:8px; border-radius:50%; background:var(--amber);"></span>Outside ±${win}m</span>
+                </div>
+              </div>
+              ${timeChartSvg}
+            </div>
+
+            <div class="card">
+              <div class="chart-header">
+                <div>
+                  <div class="chart-title">Daily Variance (Early vs Late Drift)</div>
+                  <div class="chart-sub">Bars below 0 = early (teal) · Bars above 0 = late (amber/rose) · Dashed guides at ±${win}m</div>
+                </div>
+              </div>
+              ${varianceChartSvg}
+            </div>
+
+            <div class="card">
+              <div class="chart-header">
+                <div>
+                  <div class="chart-title">Daily Adherence & Timing Strip</div>
+                  <div class="chart-sub">Hover any square for date details</div>
+                </div>
+                <div style="display:flex; gap:8px; font-size:11px; color:var(--text-muted); flex-wrap:wrap;">
+                  <span style="display:inline-flex; align-items:center; gap:4px;"><span style="width:10px; height:10px; border-radius:2px; background:var(--emerald);"></span>On-time</span>
+                  <span style="display:inline-flex; align-items:center; gap:4px;"><span style="width:10px; height:10px; border-radius:2px; background:var(--amber);"></span>Delayed</span>
+                  <span style="display:inline-flex; align-items:center; gap:4px;"><span style="width:10px; height:10px; border-radius:2px; background:var(--rose);"></span>Missed</span>
+                  <span style="display:inline-flex; align-items:center; gap:4px;"><span style="width:10px; height:10px; border-radius:2px; background:#E2E8F0;"></span>Not scheduled</span>
+                </div>
+              </div>
+              <div class="heatmap-scroll">
+                ${targetMeds.map(m => `
+                  <div class="heatmap-row">
+                    <div class="heatmap-label">${escapeHtml(m.name)}</div>
+                    <div class="heatmap-cells">
+                      ${dateList.map(dStr => {
+                        if (!isMedScheduledOnDate(m, dStr)) {
+                          return `<div class="heatmap-cell" style="background:#E2E8F0;" data-tip="${escapeHtml(m.name)} · ${formatDateShort(dStr)}<br>Not scheduled"></div>`;
+                        }
+                        const dLogs = state.doseLogs.filter(l => l.medicineId === m.id && l.date === dStr && l.scheduledTime);
+                        let color = 'var(--rose)';
+                        let text = 'Missed';
+                        if (dLogs.length > 0) {
+                          const anyLate = dLogs.some(l => Math.abs(l.varianceMinutes || 0) > win);
+                          color = anyLate ? 'var(--amber)' : 'var(--emerald)';
+                          text = dLogs.map(l => `${formatTime12(l.actualTime)} (${formatVariance(l.varianceMinutes)})`).join(', ');
+                        } else if (dStr === today) {
+                          color = '#CBD5E1';
+                          text = 'Pending today';
+                        }
+                        return `<div class="heatmap-cell" style="background:${color};" data-tip="<strong>${escapeHtml(m.name)}</strong> · ${formatDateShort(dStr)}<br>${text}"></div>`;
+                      }).join('')}
+                    </div>
+                  </div>
+                `).join('')}
+              </div>
+            </div>
+          </div>
+
+          <!-- Dose History Table -->
+          <div class="card" style="padding:0; overflow:hidden;">
+            <div style="padding:16px 18px; border-bottom:1px solid var(--border); display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap;">
+              <div>
+                <h3 style="font-size:15px; font-weight:700;">Dose History</h3>
+                <div style="font-size:12px; color:var(--text-muted);">${historyLogs.length} records shown</div>
+              </div>
+              <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+                <input class="input" id="logSearchInput" type="search" placeholder="Filter logs..." value="${escapeHtml(ui.logSearch)}" style="width:180px;">
+                <button class="btn btn-primary btn-sm" id="logPastDoseBtn">+ Log Past / Missed Dose</button>
+              </div>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Date</th>
+                    <th>Medicine</th>
+                    <th>Scheduled</th>
+                    <th>Actual Taken</th>
+                    <th>Variance</th>
+                    <th>Qty</th>
+                    <th>Note</th>
+                    <th style="text-align:right;">Actions</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  ${historyLogs.length === 0 ? `
+                    <tr><td colspan="8" style="text-align:center; padding:24px; color:var(--text-muted);">No dose logs match your filter.</td></tr>
+                  ` : historyLogs.slice(0, 60).map(l => {
+                    const m = state.medicines.find(x => x.id === l.medicineId);
+                    const isLate = l.varianceMinutes !== null && Math.abs(l.varianceMinutes) > win;
+                    return `
+                      <tr>
+                        <td class="tabular">${formatDateShort(l.date)}</td>
+                        <td style="font-weight:600;">${escapeHtml(m ? m.name : 'Deleted Med')}</td>
+                        <td class="tabular">${l.scheduledTime ? formatTime12(l.scheduledTime) : '—'}</td>
+                        <td class="tabular"><strong>${formatTime12(l.actualTime)}</strong></td>
+                        <td class="tabular">
+                          <span class="badge ${l.varianceMinutes === null ? 'badge-blue' : (isLate ? 'badge-amber' : 'badge-emerald')}">
+                            ${formatVariance(l.varianceMinutes)}
+                          </span>
+                        </td>
+                        <td class="tabular">${l.qty}</td>
+                        <td style="color:var(--text-muted); max-width:160px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${escapeHtml(l.note || '—')}</td>
+                        <td style="text-align:right; white-space:nowrap;">
+                          <button class="btn-icon" title="Edit" data-edit-log="${l.id}">
+                            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+                          </button>
+                          <button class="btn-icon" title="Delete" data-del-log="${l.id}">
+                            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg>
+                          </button>
+                        </td>
+                      </tr>
+                    `;
+                  }).join('')}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        `;
+
+        // Bind events
+        document.getElementById('trendMedSelect').addEventListener('change', (e) => {
+          ui.trendMedId = e.target.value;
+          ui.trendSlot = 'all';
+          renderTrendsView();
+        });
+        const slotSel = document.getElementById('trendSlotSelect');
+        if (slotSel) {
+          slotSel.addEventListener('change', (e) => {
+            ui.trendSlot = e.target.value;
+            renderTrendsView();
+          });
+        }
+        host.querySelectorAll('[data-range]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            ui.trendRange = parseInt(btn.dataset.range, 10);
+            renderTrendsView();
+          });
+        });
+        const logSearch = document.getElementById('logSearchInput');
+        logSearch.addEventListener('input', (e) => {
+          ui.logSearch = e.target.value;
+          const pos = e.target.selectionStart;
+          renderTrendsView();
+          const ni = document.getElementById('logSearchInput');
+          if (ni) { ni.focus(); ni.setSelectionRange(pos, pos); }
+        });
+        document.getElementById('logPastDoseBtn').addEventListener('click', () => {
+          openLogDoseModal({ date: addDays(today, -1), medicineId: selectedMed ? selectedMed.id : undefined });
+        });
+        host.querySelectorAll('[data-edit-log]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const log = state.doseLogs.find(l => l.id === btn.dataset.editLog);
+            if (log) openLogDoseModal({ existingLog: log });
+          });
+        });
+        host.querySelectorAll('[data-del-log]').forEach(btn => {
+          btn.addEventListener('click', () => deleteDoseLog(btn.dataset.delLog));
+        });
+
+        // Tooltips on SVG points/bars & heatmap cells
+        host.querySelectorAll('[data-tip]').forEach(el => {
+          el.addEventListener('mouseenter', (e) => showTooltip(e, el.dataset.tip));
+          el.addEventListener('mousemove', (e) => showTooltip(e, el.dataset.tip));
+          el.addEventListener('mouseleave', hideTooltip);
+          el.addEventListener('click', (e) => showTooltip(e, el.dataset.tip));
+        });
+      }
+
+      /* Custom SVG Chart 1: Time of Day / Drift Line Chart */
+      function buildTimeTrendSVG(dateList, logs, selectedMed, slot, win) {
+        const W = 720, H = 220;
+        const pad = { top: 20, right: 20, bottom: 32, left: 64 };
+        const plotW = W - pad.left - pad.right;
+        const plotH = H - pad.top - pad.bottom;
+
+        const isSingleSlot = !!(selectedMed && slot !== 'all');
+        const points = [];
+
+        if (isSingleSlot) {
+          const targetMin = timeToMinutes(slot);
+          dateList.forEach((dStr, idx) => {
+            const l = logs.find(x => x.date === dStr);
+            if (l) {
+              const actualMin = targetMin + l.varianceMinutes;
+              points.push({
+                idx, dStr, val: actualMin, variance: l.varianceMinutes,
+                tip: `<strong>${formatDateShort(dStr)}</strong><br>Target: ${formatTime12(slot)}<br>Taken: ${formatTime12(l.actualTime)} (${formatVariance(l.varianceMinutes)})${l.note ? `<br><em>${escapeHtml(l.note)}</em>` : ''}`
+              });
+            }
+          });
+
+          const vals = points.map(p => p.val);
+          const minY = Math.min(targetMin - win - 20, ...(vals.length ? vals : [targetMin - 60])) - 10;
+          const maxY = Math.max(targetMin + win + 20, ...(vals.length ? vals : [targetMin + 60])) + 10;
+          const spanY = Math.max(40, maxY - minY);
+
+          const xFor = i => pad.left + (dateList.length <= 1 ? plotW / 2 : (i / (dateList.length - 1)) * plotW);
+          const yFor = v => pad.top + plotH - ((v - minY) / spanY) * plotH;
+
+          const bandTop = yFor(targetMin + win);
+          const bandBot = yFor(targetMin - win);
+          const targetY = yFor(targetMin);
+
+          const poly = points.map(p => `${xFor(p.idx).toFixed(1)},${yFor(p.val).toFixed(1)}`).join(' ');
+          const stepX = Math.max(1, Math.ceil(dateList.length / 7));
+
+          return `
+            <svg viewBox="0 0 ${W} ${H}" class="chart-svg" role="img" aria-label="Dose taking time trend chart">
+              <rect x="${pad.left}" y="${bandTop}" width="${plotW}" height="${Math.max(2, bandBot - bandTop)}" fill="#ECFDF5" />
+              <line x1="${pad.left}" y1="${targetY}" x2="${W - pad.right}" y2="${targetY}" stroke="#0D9488" stroke-width="1.5" stroke-dasharray="5,4" />
+              <text x="${pad.left - 8}" y="${targetY + 4}" text-anchor="end" font-size="11" fill="#0F766E" font-weight="600">${formatTime12(slot)}</text>
+              <text x="${pad.left - 8}" y="${pad.top + 8}" text-anchor="end" font-size="10.5" fill="#64748B">${formatTime12(minutesToTime(maxY))}</text>
+              <text x="${pad.left - 8}" y="${H - pad.bottom}" text-anchor="end" font-size="10.5" fill="#64748B">${formatTime12(minutesToTime(minY))}</text>
+
+              ${dateList.map((d, i) => (i % stepX === 0 || i === dateList.length - 1) ? `
+                <text x="${xFor(i)}" y="${H - 10}" text-anchor="middle" font-size="10.5" fill="#64748B">${formatDateShort(d)}</text>
+              ` : '').join('')}
+
+              ${points.length > 1 ? `<polyline fill="none" stroke="#0D9488" stroke-width="2.2" points="${poly}" stroke-linejoin="round" stroke-linecap="round"/>` : ''}
+
+              ${points.map(p => {
+                const c = Math.abs(p.variance) <= win ? '#059669' : '#D97706';
+                return `<circle cx="${xFor(p.idx)}" cy="${yFor(p.val)}" r="5" fill="${c}" stroke="#fff" stroke-width="1.8" style="cursor:pointer;" data-tip="${escapeHtml(p.tip)}" />`;
+              }).join('')}
+              ${points.length === 0 ? `<text x="${W / 2}" y="${H / 2}" text-anchor="middle" font-size="13" fill="#64748B">No logs in this date range</text>` : ''}
+            </svg>
+          `;
+        } else {
+          // Aggregate daily avg variance
+          dateList.forEach((dStr, idx) => {
+            const dLogs = logs.filter(x => x.date === dStr);
+            if (dLogs.length > 0) {
+              const avgV = Math.round(dLogs.reduce((a, b) => a + b.varianceMinutes, 0) / dLogs.length);
+              points.push({
+                idx, dStr, val: avgV, variance: avgV,
+                tip: `<strong>${formatDateShort(dStr)}</strong><br>Avg drift: ${formatVariance(avgV)}<br>${dLogs.length} scheduled dose${dLogs.length > 1 ? 's' : ''}`
+              });
+            }
+          });
+
+          const vals = points.map(p => p.val);
+          const absMax = Math.max(win + 20, ...vals.map(Math.abs), 45);
+          const minY = -absMax;
+          const maxY = absMax;
+          const xFor = i => pad.left + (dateList.length <= 1 ? plotW / 2 : (i / (dateList.length - 1)) * plotW);
+          const yFor = v => pad.top + plotH - ((v - minY) / (maxY - minY)) * plotH;
+
+          const zeroY = yFor(0);
+          const bandTop = yFor(win);
+          const bandBot = yFor(-win);
+          const poly = points.map(p => `${xFor(p.idx).toFixed(1)},${yFor(p.val).toFixed(1)}`).join(' ');
+          const stepX = Math.max(1, Math.ceil(dateList.length / 7));
+
+          return `
+            <svg viewBox="0 0 ${W} ${H}" class="chart-svg" role="img" aria-label="Average daily variance trend chart">
+              <rect x="${pad.left}" y="${bandTop}" width="${plotW}" height="${Math.max(2, bandBot - bandTop)}" fill="#ECFDF5" />
+              <line x1="${pad.left}" y1="${zeroY}" x2="${W - pad.right}" y2="${zeroY}" stroke="#0D9488" stroke-width="1.5" stroke-dasharray="5,4" />
+              <text x="${pad.left - 8}" y="${zeroY + 4}" text-anchor="end" font-size="11" fill="#0F766E" font-weight="600">0m</text>
+              <text x="${pad.left - 8}" y="${pad.top + 8}" text-anchor="end" font-size="10.5" fill="#64748B">+${Math.round(maxY)}m</text>
+              <text x="${pad.left - 8}" y="${H - pad.bottom}" text-anchor="end" font-size="10.5" fill="#64748B">${Math.round(minY)}m</text>
+
+              ${dateList.map((d, i) => (i % stepX === 0 || i === dateList.length - 1) ? `
+                <text x="${xFor(i)}" y="${H - 10}" text-anchor="middle" font-size="10.5" fill="#64748B">${formatDateShort(d)}</text>
+              ` : '').join('')}
+
+              ${points.length > 1 ? `<polyline fill="none" stroke="#0D9488" stroke-width="2.2" points="${poly}" stroke-linejoin="round" stroke-linecap="round"/>` : ''}
+
+              ${points.map(p => {
+                const c = Math.abs(p.variance) <= win ? '#059669' : '#D97706';
+                return `<circle cx="${xFor(p.idx)}" cy="${yFor(p.val)}" r="5" fill="${c}" stroke="#fff" stroke-width="1.8" style="cursor:pointer;" data-tip="${escapeHtml(p.tip)}" />`;
+              }).join('')}
+              ${points.length === 0 ? `<text x="${W / 2}" y="${H / 2}" text-anchor="middle" font-size="13" fill="#64748B">No logs in this date range</text>` : ''}
+            </svg>
+          `;
+        }
+      }
+
+      /* Custom SVG Chart 2: Daily Variance Diverging Bar Chart */
+      function buildVarianceBarSVG(dateList, logs, win) {
+        const W = 720, H = 190;
+        const pad = { top: 18, right: 20, bottom: 30, left: 52 };
+        const plotW = W - pad.left - pad.right;
+        const plotH = H - pad.top - pad.bottom;
+
+        const items = dateList.map((dStr, i) => {
+          const dLogs = logs.filter(l => l.date === dStr);
+          const avgV = dLogs.length ? Math.round(dLogs.reduce((a, b) => a + b.varianceMinutes, 0) / dLogs.length) : null;
+          return { i, dStr, avgV, count: dLogs.length };
+        });
+
+        const maxAbs = Math.max(win + 15, ...items.filter(x => x.avgV !== null).map(x => Math.abs(x.avgV)), 45);
+        const yFor = v => pad.top + plotH / 2 - (v / maxAbs) * (plotH / 2);
+        const zeroY = yFor(0);
+        const barW = Math.max(4, Math.min(26, (plotW / Math.max(1, dateList.length)) * 0.65));
+        const xFor = i => pad.left + ((i + 0.5) / Math.max(1, dateList.length)) * plotW;
+        const stepX = Math.max(1, Math.ceil(dateList.length / 7));
+
+        return `
+          <svg viewBox="0 0 ${W} ${H}" class="chart-svg" role="img" aria-label="Daily variance bar chart">
+            <line x1="${pad.left}" y1="${yFor(win)}" x2="${W - pad.right}" y2="${yFor(win)}" stroke="#CBD5E1" stroke-dasharray="4,4" />
+            <line x1="${pad.left}" y1="${yFor(-win)}" x2="${W - pad.right}" y2="${yFor(-win)}" stroke="#CBD5E1" stroke-dasharray="4,4" />
+            <line x1="${pad.left}" y1="${zeroY}" x2="${W - pad.right}" y2="${zeroY}" stroke="#475569" stroke-width="1.2" />
+
+            <text x="${pad.left - 6}" y="${yFor(win) + 4}" text-anchor="end" font-size="10" fill="#64748B">+${win}m</text>
+            <text x="${pad.left - 6}" y="${zeroY + 4}" text-anchor="end" font-size="10.5" fill="#475569" font-weight="600">0</text>
+            <text x="${pad.left - 6}" y="${yFor(-win) + 4}" text-anchor="end" font-size="10" fill="#64748B">-${win}m</text>
+
+            ${items.map(it => {
+              const label = (it.i % stepX === 0 || it.i === items.length - 1)
+                ? `<text x="${xFor(it.i)}" y="${H - 8}" text-anchor="middle" font-size="10.5" fill="#64748B">${formatDateShort(it.dStr)}</text>`
+                : '';
+              if (it.avgV === null) return label;
+              const yTop = it.avgV >= 0 ? yFor(it.avgV) : zeroY;
+              const h = Math.max(3, Math.abs(yFor(it.avgV) - zeroY));
+              const fill = it.avgV < 0 ? '#0D9488' : (it.avgV > win ? '#E11D48' : '#D97706');
+              const tip = `<strong>${formatDateShort(it.dStr)}</strong><br>${formatVariance(it.avgV)} (${it.count} dose${it.count > 1 ? 's' : ''})`;
+              return `${label}<rect x="${xFor(it.i) - barW / 2}" y="${yTop}" width="${barW}" height="${h}" rx="3" fill="${fill}" opacity="0.88" style="cursor:pointer;" data-tip="${escapeHtml(tip)}" />`;
+            }).join('')}
+          </svg>
+        `;
+      }
+
+      /* ============================================================
+         MODALS
+         ============================================================ */
+      function openLogDoseModal({ medicineId, scheduledTime, date, existingLog, isAdhoc } = {}) {
+        if (state.medicines.length === 0) {
+          showToast('Please add a medicine first');
+          openMedicineModal(null);
+          return;
+        }
+
+        const today = todayStr();
+        const isEdit = !!existingLog;
+        const selMedId = isEdit ? existingLog.medicineId : (medicineId || state.medicines[0].id);
+        const selDate = isEdit ? existingLog.date : (date || today);
+        const selTime = isEdit ? existingLog.actualTime : nowHHMM();
+        const selSlot = isEdit ? (existingLog.scheduledTime || '') : (isAdhoc ? '' : (scheduledTime || ''));
+        const selMed = state.medicines.find(m => m.id === selMedId) || state.medicines[0];
+        const selQty = isEdit ? existingLog.qty : (selMed ? selMed.doseQty : 1);
+        const selNote = isEdit ? (existingLog.note || '') : '';
+        const defaultDeduct = isEdit ? !!existingLog.deductedStock : (selDate === today);
+
+        openModal({
+          title: isEdit ? 'Edit Dose Log' : 'Log Dose',
+          bodyHtml: `
+            <form id="logDoseForm">
+              <div class="form-group">
+                <label class="form-label" for="ldMed">Medicine</label>
+                <select class="select" id="ldMed">
+                  ${state.medicines.map(m => `<option value="${m.id}" ${m.id === selMedId ? 'selected' : ''}>${escapeHtml(m.name)} (${escapeHtml(m.strength || m.form)})</option>`).join('')}
+                </select>
+              </div>
+              <div class="form-row">
+                <div class="form-group">
+                  <label class="form-label" for="ldDate">Date</label>
+                  <input class="input tabular" type="date" id="ldDate" value="${selDate}" required>
+                </div>
+                <div class="form-group">
+                  <label class="form-label" for="ldActualTime">Actual Time Taken</label>
+                  <input class="input tabular" type="time" id="ldActualTime" value="${selTime}" required>
+                </div>
+              </div>
+              <div class="form-row">
+                <div class="form-group">
+                  <label class="form-label" for="ldSlot">Scheduled Slot</label>
+                  <select class="select" id="ldSlot"></select>
+                </div>
+                <div class="form-group">
+                  <label class="form-label" for="ldQty">Quantity</label>
+                  <input class="input tabular" type="number" id="ldQty" step="any" min="0.1" value="${selQty}" required>
+                </div>
+              </div>
+              <div class="form-group">
+                <label class="form-label" for="ldNote">Note (optional)</label>
+                <input class="input" type="text" id="ldNote" placeholder="e.g. After breakfast, slight delay..." value="${escapeHtml(selNote)}">
+              </div>
+              ${!isEdit ? `
+                <label style="display:flex; align-items:center; gap:8px; font-size:13px; color:var(--text-secondary); cursor:pointer;">
+                  <input type="checkbox" id="ldDeduct" ${defaultDeduct ? 'checked' : ''}>
+                  Deduct from current inventory
+                </label>
+              ` : ''}
+            </form>
+          `,
+          footerHtml: `
+            <button class="btn btn-secondary" id="ldCancel">Cancel</button>
+            <button class="btn btn-primary" id="ldSave">${isEdit ? 'Save Changes' : 'Save Log'}</button>
+          `,
+          onMount: () => {
+            const medSel = document.getElementById('ldMed');
+            const slotSel = document.getElementById('ldSlot');
+            const qtyInp = document.getElementById('ldQty');
+            const dateInp = document.getElementById('ldDate');
+            const deductChk = document.getElementById('ldDeduct');
+
+            function populateSlots(preferred) {
+              const m = state.medicines.find(x => x.id === medSel.value);
+              const times = m ? (m.times || []).slice().sort() : [];
+              slotSel.innerHTML = `<option value="">Ad-hoc / Extra dose</option>` +
+                times.map(t => `<option value="${t}" ${t === preferred ? 'selected' : ''}>${formatTime12(t)}</option>`).join('');
+            }
+            populateSlots(selSlot);
+
+            medSel.addEventListener('change', () => {
+              const m = state.medicines.find(x => x.id === medSel.value);
+              if (m) qtyInp.value = m.doseQty;
+              populateSlots('');
+            });
+
+            if (deductChk) {
+              dateInp.addEventListener('change', () => {
+                deductChk.checked = dateInp.value === today;
+              });
+            }
+
+            document.getElementById('ldCancel').addEventListener('click', closeModal);
+            document.getElementById('ldSave').addEventListener('click', () => {
+              const mId = medSel.value;
+              const d = dateInp.value;
+              const act = document.getElementById('ldActualTime').value;
+              const sl = slotSel.value || null;
+              const q = Number(qtyInp.value) || 1;
+              const nt = document.getElementById('ldNote').value.trim();
+              if (!d || !act) return;
+
+              if (isEdit) {
+                // Restore old stock if it deducted
+                const oldMed = state.medicines.find(x => x.id === existingLog.medicineId);
+                if (oldMed && existingLog.deductedStock) {
+                  oldMed.stock = Number((oldMed.stock + Number(existingLog.qty)).toFixed(2));
+                }
+                existingLog.medicineId = mId;
+                existingLog.date = d;
+                existingLog.scheduledTime = sl;
+                existingLog.actualTime = act;
+                existingLog.takenAtISO = `${d}T${act}:00`;
+                existingLog.qty = q;
+                existingLog.note = nt;
+                existingLog.varianceMinutes = sl ? computeVariance(sl, act) : null;
+
+                const newMed = state.medicines.find(x => x.id === mId);
+                if (newMed && existingLog.deductedStock) {
+                  newMed.stock = Math.max(0, Number((newMed.stock - q).toFixed(2)));
+                }
+                saveState();
+                closeModal();
+                renderAll();
+                showToast('Dose log updated');
+              } else {
+                const deduct = deductChk ? deductChk.checked : false;
+                const newLog = {
+                  id: uid('log'),
+                  medicineId: mId,
+                  date: d,
+                  scheduledTime: sl,
+                  actualTime: act,
+                  takenAtISO: `${d}T${act}:00`,
+                  qty: q,
+                  note: nt,
+                  varianceMinutes: sl ? computeVariance(sl, act) : null,
+                  deductedStock: deduct
+                };
+                state.doseLogs.push(newLog);
+                const m = state.medicines.find(x => x.id === mId);
+                if (m && deduct) {
+                  m.stock = Math.max(0, Number((m.stock - q).toFixed(2)));
+                }
+                saveState();
+                closeModal();
+                renderAll();
+                showToast(`Dose logged${deduct ? ' & stock updated' : ''}`);
+              }
+            });
+          }
+        });
+      }
+
+      function openMedicineModal(medId) {
+        const isEdit = !!medId;
+        const med = isEdit ? state.medicines.find(m => m.id === medId) : null;
+
+        let selectedColor = med ? med.color : MED_COLORS[state.medicines.length % MED_COLORS.length];
+        let schedType = med ? med.scheduleType : 'daily';
+        let weekdays = med && Array.isArray(med.weekdays) ? med.weekdays.slice() : [1, 2, 3, 4, 5];
+        let times = med && Array.isArray(med.times) ? med.times.slice() : ['08:00'];
+
+        openModal({
+          title: isEdit ? 'Edit Medicine' : 'Add Medicine',
+          bodyHtml: `
+            <div class="form-row">
+              <div class="form-group">
+                <label class="form-label" for="mmName">Medicine Name *</label>
+                <input class="input" id="mmName" type="text" value="${escapeHtml(med ? med.name : '')}" placeholder="e.g. Vitamin D3">
+              </div>
+              <div class="form-group">
+                <label class="form-label" for="mmStrength">Strength</label>
+                <input class="input" id="mmStrength" type="text" value="${escapeHtml(med ? med.strength : '')}" placeholder="e.g. 500 mg">
+              </div>
+            </div>
+
+            <div class="form-row-3">
+              <div class="form-group">
+                <label class="form-label" for="mmForm">Form</label>
+                <select class="select" id="mmForm">
+                  ${FORMS.map(f => `<option value="${f}" ${(med ? med.form : 'Tablet') === f ? 'selected' : ''}>${f}</option>`).join('')}
+                </select>
+              </div>
+              <div class="form-group">
+                <label class="form-label" for="mmDoseQty">Dose Qty *</label>
+                <input class="input tabular" id="mmDoseQty" type="number" step="any" min="0.1" value="${med ? med.doseQty : 1}">
+              </div>
+              <div class="form-group">
+                <label class="form-label" for="mmStock">Current Stock *</label>
+                <input class="input tabular" id="mmStock" type="number" step="any" min="0" value="${med ? med.stock : 30}">
+              </div>
+            </div>
+
+            <div class="form-row">
+              <div class="form-group">
+                <label class="form-label" for="mmPackSize">Pack / Strip Size (optional)</label>
+                <input class="input tabular" id="mmPackSize" type="number" min="1" value="${med && med.packSize ? med.packSize : ''}" placeholder="e.g. 10 or 15">
+              </div>
+              <div class="form-group">
+                <label class="form-label" for="mmExpiry">Expiry Date (optional)</label>
+                <input class="input tabular" id="mmExpiry" type="date" value="${med && med.expiryDate ? med.expiryDate : ''}">
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label class="form-label">Schedule Type</label>
+              <div class="segmented" id="mmSchedSeg">
+                <button type="button" class="seg-btn ${schedType === 'daily' ? 'active' : ''}" data-st="daily">Daily</button>
+                <button type="button" class="seg-btn ${schedType === 'interval' ? 'active' : ''}" data-st="interval">Every X Days</button>
+                <button type="button" class="seg-btn ${schedType === 'weekdays' ? 'active' : ''}" data-st="weekdays">Specific Days</button>
+              </div>
+            </div>
+
+            <div id="mmIntervalWrap" style="display:${schedType === 'interval' ? 'grid' : 'none'};" class="form-row">
+              <div class="form-group">
+                <label class="form-label" for="mmIntervalDays">Repeat every (days)</label>
+                <input class="input tabular" id="mmIntervalDays" type="number" min="1" value="${med ? (med.intervalDays || 2) : 2}">
+              </div>
+              <div class="form-group">
+                <label class="form-label" for="mmStartDate">Anchor Start Date</label>
+                <input class="input tabular" id="mmStartDate" type="date" value="${med && med.startDate ? med.startDate : todayStr()}">
+              </div>
+            </div>
+
+            <div id="mmWeekdaysWrap" style="display:${schedType === 'weekdays' ? 'block' : 'none'};" class="form-group">
+              <label class="form-label">Days of Week</label>
+              <div class="weekday-picker" id="mmWeekdayPicker">
+                ${WEEKDAY_NAMES.map((name, i) => `
+                  <button type="button" class="wd-btn ${weekdays.includes(i) ? 'active' : ''}" data-wd="${i}">${name}</button>
+                `).join('')}
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label class="form-label">Scheduled Dose Times</label>
+              <div id="mmTimesList" style="display:flex; flex-direction:column; gap:6px; margin-bottom:8px;"></div>
+              <button type="button" class="btn btn-secondary btn-sm" id="mmAddTimeBtn">+ Add Dose Time</button>
+            </div>
+
+            <div class="form-group">
+              <label class="form-label">Accent Color</label>
+              <div class="swatch-row" id="mmSwatches">
+                ${MED_COLORS.map(c => `<div class="swatch ${c === selectedColor ? 'selected' : ''}" style="background:${c}" data-color="${c}"></div>`).join('')}
+              </div>
+            </div>
+
+            <div class="form-group" style="margin-bottom:0;">
+              <label class="form-label" for="mmNotes">Notes (optional)</label>
+              <input class="input" id="mmNotes" type="text" value="${escapeHtml(med ? (med.notes || '') : '')}" placeholder="e.g. After breakfast with water">
+            </div>
+            <div class="form-error" id="mmError" style="display:none;"></div>
+          `,
+          footerHtml: `
+            <button class="btn btn-secondary" id="mmCancel">Cancel</button>
+            <button class="btn btn-primary" id="mmSave">${isEdit ? 'Save Changes' : 'Add Medicine'}</button>
+          `,
+          onMount: () => {
+            function renderTimes() {
+              const list = document.getElementById('mmTimesList');
+              list.innerHTML = times.map((t, idx) => `
+                <div style="display:flex; gap:8px; align-items:center;">
+                  <input class="input tabular" type="time" value="${t}" data-tidx="${idx}" style="max-width:150px;">
+                  ${times.length > 1 ? `<button type="button" class="btn-icon" data-rem-t="${idx}" title="Remove time">✕</button>` : ''}
+                </div>
+              `).join('');
+              list.querySelectorAll('[data-tidx]').forEach(inp => {
+                inp.addEventListener('change', () => { times[parseInt(inp.dataset.tidx, 10)] = inp.value; });
+              });
+              list.querySelectorAll('[data-rem-t]').forEach(btn => {
+                btn.addEventListener('click', () => {
+                  times.splice(parseInt(btn.dataset.remT, 10), 1);
+                  renderTimes();
+                });
+              });
+            }
+            renderTimes();
+
+            document.getElementById('mmAddTimeBtn').addEventListener('click', () => {
+              times.push('20:00');
+              renderTimes();
+            });
+
+            document.querySelectorAll('#mmSchedSeg .seg-btn').forEach(btn => {
+              btn.addEventListener('click', () => {
+                schedType = btn.dataset.st;
+                document.querySelectorAll('#mmSchedSeg .seg-btn').forEach(b => b.classList.toggle('active', b === btn));
+                document.getElementById('mmIntervalWrap').style.display = schedType === 'interval' ? 'grid' : 'none';
+                document.getElementById('mmWeekdaysWrap').style.display = schedType === 'weekdays' ? 'block' : 'none';
+              });
+            });
+
+            document.querySelectorAll('#mmWeekdayPicker .wd-btn').forEach(btn => {
+              btn.addEventListener('click', () => {
+                const wd = parseInt(btn.dataset.wd, 10);
+                if (weekdays.includes(wd)) weekdays = weekdays.filter(x => x !== wd);
+                else weekdays.push(wd);
+                btn.classList.toggle('active');
+              });
+            });
+
+            document.querySelectorAll('#mmSwatches .swatch').forEach(sw => {
+              sw.addEventListener('click', () => {
+                selectedColor = sw.dataset.color;
+                document.querySelectorAll('#mmSwatches .swatch').forEach(s => s.classList.toggle('selected', s === sw));
+              });
+            });
+
+            document.getElementById('mmCancel').addEventListener('click', closeModal);
+            document.getElementById('mmSave').addEventListener('click', () => {
+              const name = document.getElementById('mmName').value.trim();
+              const err = document.getElementById('mmError');
+              if (!name) {
+                err.textContent = 'Please enter a medicine name.';
+                err.style.display = 'block';
+                return;
+              }
+              const validTimes = times.filter(Boolean);
+              if (validTimes.length === 0) {
+                err.textContent = 'Please add at least one dose time.';
+                err.style.display = 'block';
+                return;
+              }
+              if (schedType === 'weekdays' && weekdays.length === 0) {
+                err.textContent = 'Please select at least one day of the week.';
+                err.style.display = 'block';
+                return;
+              }
+
+              const obj = {
+                id: isEdit ? med.id : uid('med'),
+                name,
+                strength: document.getElementById('mmStrength').value.trim(),
+                form: document.getElementById('mmForm').value,
+                doseQty: Math.max(0.1, Number(document.getElementById('mmDoseQty').value) || 1),
+                stock: Math.max(0, Number(document.getElementById('mmStock').value) || 0),
+                packSize: document.getElementById('mmPackSize').value ? Math.max(1, parseInt(document.getElementById('mmPackSize').value, 10)) : null,
+                expiryDate: document.getElementById('mmExpiry').value || '',
+                notes: document.getElementById('mmNotes').value.trim(),
+                color: selectedColor,
+                scheduleType: schedType,
+                intervalDays: Math.max(1, parseInt(document.getElementById('mmIntervalDays').value, 10) || 2),
+                startDate: document.getElementById('mmStartDate').value || todayStr(),
+                weekdays: weekdays.slice(),
+                times: validTimes.sort()
+              };
+
+              if (isEdit) {
+                const idx = state.medicines.findIndex(m => m.id === med.id);
+                if (idx > -1) state.medicines[idx] = obj;
+              } else {
+                state.medicines.push(obj);
+              }
+              saveState();
+              closeModal();
+              renderAll();
+              showToast(isEdit ? 'Medicine updated' : 'Medicine added');
+            });
+          }
+        });
+      }
+
+      function openRefillModal(medId) {
+        const med = state.medicines.find(m => m.id === medId);
+        if (!med) return;
+        const ps = med.packSize || 10;
+
+        openModal({
+          title: `Refill / Adjust — ${med.name}`,
+          bodyHtml: `
+            <div style="margin-bottom:14px; font-size:13.5px; color:var(--text-secondary);">
+              Current stock: <strong class="tabular" style="color:var(--text);">${med.stock} ${pluralizeForm(med.form, med.stock)}</strong>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Quick Add Packs</label>
+              <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                <button type="button" class="btn btn-secondary btn-sm" data-add-qty="${ps}">+1 pack (${ps})</button>
+                <button type="button" class="btn btn-secondary btn-sm" data-add-qty="${ps * 2}">+2 packs (${ps * 2})</button>
+                <button type="button" class="btn btn-secondary btn-sm" data-add-qty="${ps * 3}">+3 packs (${ps * 3})</button>
+              </div>
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="rfExactStock">Or set exact stock count</label>
+              <input class="input tabular" type="number" step="any" min="0" id="rfExactStock" value="${med.stock}">
+            </div>
+          `,
+          footerHtml: `
+            <button class="btn btn-secondary" id="rfCancel">Cancel</button>
+            <button class="btn btn-primary" id="rfSave">Save Stock</button>
+          `,
+          onMount: () => {
+            const inp = document.getElementById('rfExactStock');
+            document.querySelectorAll('[data-add-qty]').forEach(btn => {
+              btn.addEventListener('click', () => {
+                inp.value = Number(inp.value || 0) + parseInt(btn.dataset.addQty, 10);
+              });
+            });
+            document.getElementById('rfCancel').addEventListener('click', closeModal);
+            document.getElementById('rfSave').addEventListener('click', () => {
+              med.stock = Math.max(0, Number(inp.value) || 0);
+              saveState();
+              closeModal();
+              renderAll();
+              showToast(`Updated stock for ${med.name} to ${med.stock}`);
+            });
+          }
+        });
+      }
+
+      function openDeleteMedConfirm(medId) {
+        const med = state.medicines.find(m => m.id === medId);
+        if (!med) return;
+        openModal({
+          title: 'Delete Medicine',
+          bodyHtml: `<p style="font-size:13.5px; color:var(--text-secondary);">Are you sure you want to delete <strong>${escapeHtml(med.name)}</strong>? Existing historical logs will remain in your history.</p>`,
+          footerHtml: `
+            <button class="btn btn-secondary" id="dmCancel">Cancel</button>
+            <button class="btn btn-danger" id="dmConfirm">Delete</button>
+          `,
+          onMount: () => {
+            document.getElementById('dmCancel').addEventListener('click', closeModal);
+            document.getElementById('dmConfirm').addEventListener('click', () => {
+              state.medicines = state.medicines.filter(m => m.id !== medId);
+              saveState();
+              closeModal();
+              renderAll();
+              showToast(`${med.name} deleted`);
+            });
+          }
+        });
+      }
+
+      function openMilestoneModal(msId) {
+        const isEdit = !!msId;
+        const ms = isEdit ? state.milestones.find(m => m.id === msId) : null;
+        openModal({
+          title: isEdit ? 'Edit Milestone' : 'Add Milestone',
+          bodyHtml: `
+            <div class="form-group">
+              <label class="form-label" for="msName">Name *</label>
+              <input class="input" id="msName" type="text" value="${escapeHtml(ms ? ms.name : '')}" placeholder="e.g. Family Trip, Doctor Visit">
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="msDate">Target Date *</label>
+              <input class="input tabular" id="msDate" type="date" value="${ms ? ms.date : addDays(todayStr(), 14)}">
+            </div>
+            <div class="form-group" style="margin-bottom:0;">
+              <label class="form-label" for="msNote">Note (optional)</label>
+              <input class="input" id="msNote" type="text" value="${escapeHtml(ms ? (ms.note || '') : '')}" placeholder="Optional reminder">
+            </div>
+          `,
+          footerHtml: `
+            <button class="btn btn-secondary" id="msCancel">Cancel</button>
+            <button class="btn btn-primary" id="msSave">${isEdit ? 'Save' : 'Add Milestone'}</button>
+          `,
+          onMount: () => {
+            document.getElementById('msCancel').addEventListener('click', closeModal);
+            document.getElementById('msSave').addEventListener('click', () => {
+              const name = document.getElementById('msName').value.trim();
+              const date = document.getElementById('msDate').value;
+              const note = document.getElementById('msNote').value.trim();
+              if (!name || !date) return;
+              if (isEdit) {
+                ms.name = name; ms.date = date; ms.note = note;
+              } else {
+                const newMs = { id: uid('ms'), name, date, note };
+                state.milestones.push(newMs);
+                ui.msSelectedId = newMs.id;
+                ui.msTargetDate = newMs.date;
+              }
+              saveState();
+              closeModal();
+              renderAll();
+              showToast(isEdit ? 'Milestone updated' : 'Milestone added');
+            });
+          }
+        });
+      }
+
+      function openSettingsModal() {
+        openModal({
+          title: 'Settings & Data',
+          bodyHtml: `
+            <div class="form-row">
+              <div class="form-group">
+                <label class="form-label" for="stOnTime">On-Time Window (± minutes)</label>
+                <select class="select" id="stOnTime">
+                  ${[15, 30, 45, 60].map(v => `<option value="${v}" ${state.settings.onTimeWindowMinutes === v ? 'selected' : ''}>±${v} minutes</option>`).join('')}
+                </select>
+              </div>
+              <div class="form-group">
+                <label class="form-label" for="stLowStock">Low Stock Threshold (days)</label>
+                <input class="input tabular" type="number" min="1" max="60" id="stLowStock" value="${state.settings.lowStockDaysThreshold}">
+              </div>
+            </div>
+
+            <div style="border-top:1px solid var(--border); margin:14px 0; padding-top:14px;">
+              <div class="form-label">Backup & Export</div>
+              <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:12px;">
+                <button class="btn btn-secondary btn-sm" id="expJsonBtn">Export JSON Backup</button>
+                <button class="btn btn-secondary btn-sm" id="expCsvBtn">Export Logs CSV</button>
+                <label class="btn btn-secondary btn-sm" style="cursor:pointer;">
+                  Import JSON
+                  <input type="file" id="impJsonInput" accept="application/json" style="display:none;">
+                </label>
+              </div>
+
+              <div class="form-label">Data Reset</div>
+              <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                <button class="btn btn-secondary btn-sm" id="resetSampleBtn">Reset to Sample Data</button>
+                <button class="btn btn-danger-soft btn-sm" id="clearAllBtn">Clear All Data (Start Fresh)</button>
+              </div>
+            </div>
+
+            <p style="font-size:11.5px; color:var(--text-muted); margin-top:14px; line-height:1.45;">
+              Privacy: All data stays locally in your browser's localStorage. MedTrack is a personal tracking tool and does not provide medical advice.
+            </p>
+          `,
+          footerHtml: `
+            <button class="btn btn-secondary" id="stCancel">Close</button>
+            <button class="btn btn-primary" id="stSave">Save Settings</button>
+          `,
+          onMount: () => {
+            document.getElementById('stCancel').addEventListener('click', closeModal);
+            document.getElementById('stSave').addEventListener('click', () => {
+              state.settings.onTimeWindowMinutes = parseInt(document.getElementById('stOnTime').value, 10) || 30;
+              state.settings.lowStockDaysThreshold = Math.max(1, parseInt(document.getElementById('stLowStock').value, 10) || 7);
+              saveState();
+              closeModal();
+              renderAll();
+              showToast('Settings saved');
+            });
+
+            document.getElementById('expJsonBtn').addEventListener('click', () => {
+              downloadFile(`medtrack-backup-${todayStr()}.json`, JSON.stringify(state, null, 2), 'application/json');
+              showToast('JSON backup exported');
+            });
+
+            document.getElementById('expCsvBtn').addEventListener('click', () => {
+              const header = ['Date', 'Medicine', 'Scheduled', 'Actual', 'VarianceMin', 'Qty', 'Note'];
+              const rows = state.doseLogs.map(l => {
+                const m = state.medicines.find(x => x.id === l.medicineId);
+                return [l.date, m ? m.name : '', l.scheduledTime || '', l.actualTime, l.varianceMinutes ?? '', l.qty, (l.note || '').replace(/,/g, ' ')];
+              });
+              const csv = [header.join(','), ...rows.map(r => r.join(','))].join('\n');
+              downloadFile(`medtrack-logs-${todayStr()}.csv`, csv, 'text/csv');
+              showToast('Logs CSV exported');
+            });
+
+            document.getElementById('impJsonInput').addEventListener('change', (e) => {
+              const file = e.target.files[0];
+              if (!file) return;
+              const reader = new FileReader();
+              reader.onload = () => {
+                try {
+                  const parsed = JSON.parse(reader.result);
+                  if (parsed && Array.isArray(parsed.medicines) && Array.isArray(parsed.doseLogs)) {
+                    state = parsed;
+                    saveState();
+                    closeModal();
+                    renderAll();
+                    showToast('Data imported successfully');
+                  } else {
+                    showToast('Invalid MedTrack JSON file');
+                  }
+                } catch {
+                  showToast('Could not parse JSON file');
+                }
+              };
+              reader.readAsText(file);
+            });
+
+            document.getElementById('resetSampleBtn').addEventListener('click', () => {
+              state = buildSampleData();
+              saveState();
+              ui.msSelectedId = null;
+              ui.msTargetDate = '';
+              closeModal();
+              renderAll();
+              showToast('Sample data restored');
+            });
+
+            document.getElementById('clearAllBtn').addEventListener('click', () => {
+              state = {
+                version: 1,
+                settings: { ...state.settings },
+                meta: { isSampleData: false, bannerDismissed: true },
+                medicines: [],
+                doseLogs: [],
+                milestones: []
+              };
+              saveState();
+              ui.msSelectedId = null;
+              ui.msTargetDate = '';
+              closeModal();
+              renderAll();
+              showToast('All data cleared. Ready to start fresh!');
+            });
+          }
+        });
+      }
+
+      function downloadFile(filename, content, mime) {
+        const blob = new Blob([content], { type: mime });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+      }
+
+      /* ============================================================
+         GLOBAL RENDER
+         ============================================================ */
+      function renderView() {
+        if (currentView === 'today') renderTodayView();
+        else if (currentView === 'inventory') renderInventoryView();
+        else if (currentView === 'milestones') renderMilestonesView();
+        else if (currentView === 'trends') renderTrendsView();
+      }
+
+      function renderAll() {
+        renderChrome();
+        renderView();
+      }
+
+      // Header & Sidebar global buttons
+      document.getElementById('quickLogDoseBtn').addEventListener('click', () => openLogDoseModal({ date: todayStr() }));
+      document.getElementById('quickAddMedBtn').addEventListener('click', () => openMedicineModal(null));
+      document.getElementById('openSettingsBtn').addEventListener('click', openSettingsModal);
+      document.getElementById('mobileSettingsBtn').addEventListener('click', openSettingsModal);
+
+      // Initialize
+      state = loadState();
+      updateResponsiveControls();
+      renderAll();
+    })();
+  </script>
+</body>
+</html>
